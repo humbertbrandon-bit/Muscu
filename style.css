@@ -113,3 +113,5 @@ summary b, summary span { display: block; }
 .graphe figcaption { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; margin-bottom: 8px; } .graphe figcaption b { font-size: 24px; } .cible { margin-left: auto; }
 .barres { display: grid; grid-template-columns: auto 1fr auto; gap: 8px 12px; align-items: center; } .barres i { height: 10px; } .barres i b { display: block; height: 100%; border-radius: 0 4px 4px 0; background: var(--or); }
 .bloc .jauge { background: var(--fond); }
+/* signal visuel en même temps que les bips */
+.eclair body::after { content: ''; position: fixed; inset: 0; z-index: 50; border: 12px solid var(--or); border-radius: 48px; pointer-events: none; }

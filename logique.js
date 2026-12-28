@@ -127,7 +127,8 @@ export function nettoyer(d) {
     reglages: {
       v: 3, materiel: [...new Set(Array.isArray(r.materiel) ? [...r.materiel, ...(r.v === 3 ? [] : r.v === 2 ? ['support'] : ['traction', 'paralleles', 'support'])] : Object.keys(MATERIEL))].filter((m) => Object.hasOwn(MATERIEL, m)),
       minutes: num(r.minutes, 20, 60, 40), total: num(r.total, 2, 300, 70), niveau: r.niveau === 'inter' ? 'inter' : 'debutant', son: r.son !== false, animer: r.animer === true || (r.animer === false ? false : null),
-      echauf: r.echauf !== false, etire: r.etire !== false
+      echauf: r.echauf !== false, etire: r.etire !== false,
+      volume: ['doux', 'moyen', 'fort'].includes(r.volume) ? r.volume : 'fort'
     },
     poids: (Array.isArray(d.poids) ? d.poids : []).filter((x) => x && Number.isFinite(x.date) && x.kg >= 20 && x.kg <= 400).map((x) => ({ date: x.date, kg: +x.kg })).sort((a, b) => a.date - b.date),
     buts: Object.fromEntries(Object.entries(d.buts || {}).filter(([k, v]) => Object.hasOwn(EXOS, k) && v >= 1 && v <= 1000).map(([k, v]) => [k, +v])),

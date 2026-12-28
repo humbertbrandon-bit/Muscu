@@ -15,7 +15,8 @@ try { lu = JSON.parse(localStorage.getItem(CLE)); } catch { /* sauvegarde illisi
 let S = L.nettoyer(lu || { histo: [] }) || L.nettoyer({ histo: [] });
 let C = lu?.encours?.exos?.length && lu.encours.exos.every((x) => EXOS[x.id]) ? lu.encours : null; // séance en cours
 if (C?.doux && !C.doux.ids?.every((id) => DOUX[id])) { if (C.fini) C = null; else { C.doux = null; C.phase = 'pret'; } }
-let U = { page: 'accueil', cote: 'face', muscle: 'pecs', muscles: ['pecs'], mode: 'tous', sous: 'histo', mois: 0 }, prevu = null, sons = null, veille = null;
+let U = { page: 'accueil', cote: 'face', muscle: 'pecs', muscles: ['pecs'], mode: 'tous', sous: 'histo', mois: 0 }, prevu = null, sons = null, sonDouteux = false, finEclair = 0, veille = null;
+const VOLUMES = { doux: 0.12, moyen: 0.25, fort: 0.45 };
 function garder() {
   try { localStorage.setItem(CLE, JSON.stringify({ ...S, encours: C })); } catch { toast('Mémoire pleine : exporte ta sauvegarde.'); }
 }
@@ -233,6 +234,8 @@ const SUIVI = {
     return `<section class="pile"><h2>Mon matériel</h2><div class="puces">${Object.entries(MATERIEL).map(([k, t]) => `<button type="button" data-a="materiel" data-v="${k}" aria-pressed="${r.materiel.includes(k)}">${t}</button>`).join('')}</div><label class="champ">Poids total disponible (kg)<input type="number" data-r="total" inputmode="numeric" min="2" max="300" value="${r.total}"></label></section>
       <section class="pile"><h2>Mes séances</h2>${choix('minutes', [20, 30, 40, 50].map((v) => [v, v + ' min']), r.minutes)}${choix('niveau', [['debutant', 'Débutant'], ['inter', 'Intermédiaire']], r.niveau)}
         ${[['echauf', 'Échauffement avant', r.echauf], ['etire', 'Étirements après', r.etire], ['son', 'Son à la fin des chronos', r.son], ['animer', 'Animer les bonshommes', bouge()]].map(([k, t, v]) => `<label class="champ">${t}<input type="checkbox" data-r="${k}"${v ? ' checked' : ''}></label>`).join('')}</section>
+      <section class="pile"><h2>Bips</h2>${choix('volume', [['doux', 'Doux'], ['moyen', 'Moyen'], ['fort', 'Fort']], r.volume)}<button type="button" class="btn contour" data-a="testson">Tester le son</button>
+        <p class="doux">Lance ta musique avant de tester : tu dois entendre 3 bips par-dessus. Si tu n'entends rien, désactive le mode silencieux de l'iPhone et monte le volume. L'écran s'entoure aussi de jaune à chaque bip.</p></section>
       <section class="pile"><h2>Sauvegarde</h2><p class="doux">Tes données restent sur ce téléphone. Exporte-les de temps en temps.</p><button type="button" class="btn contour" data-a="exporter">Exporter mes données</button><button type="button" class="btn calme" data-a="importer">Importer une sauvegarde</button><input type="file" id="fichier" accept="application/json,.json" hidden></section>`;
   }
 };
@@ -252,9 +255,20 @@ const aller = (page, plus = {}) => { U = { ...U, ...plus, avant: [...(U.avant ||
 // --- séance guidée
 const reste = () => Math.max(0, Math.ceil((C.pause ?? C.fin - Date.now()) / 1000));
 function charger() { const x = C.exos[C.i], o = L.objectif(x.id, S.histo, S.reglages.total); C.but = x.but; C.kg = o.kg; C.cote = 0; }
+// Bips par-dessus la musique : « ambient » demande à l'iPhone de mélanger les sons sans couper l'autre appli
+function ouvrirSon() { // à appeler pendant un toucher, sinon l'iPhone refuse le son
+  if (sons && !sonDouteux) { if (sons.state !== 'running') { sonDouteux = true; sons.resume().then(() => { sonDouteux = false; }, () => {}); } return; }
+  const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+  try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch { /* réglage non pris en charge */ }
+  sons?.close().catch(() => {}); sons = new AC(); sonDouteux = false; sons.resume().catch(() => {});
+}
 function bip(n = 1) {
+  const html = document.documentElement; html.classList.add('eclair'); clearTimeout(finEclair); finEclair = setTimeout(() => html.classList.remove('eclair'), n > 1 ? 700 : 250);
   if (!S.reglages.son || !sons) return;
-  for (let i = 0; i < n; i++) { const o = sons.createOscillator(), g = sons.createGain(), t = sons.currentTime + i * 0.22; o.frequency.value = 880; g.gain.setValueAtTime(0.25, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.18); o.connect(g).connect(sons.destination); o.start(t); o.stop(t + 0.2); }
+  const ctx = sons, debut = Date.now(), jouer = () => {
+    for (let i = 0; i < n; i++) { const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime + 0.02 + i * 0.32, v = VOLUMES[S.reglages.volume]; o.type = 'square'; o.frequency.value = 1050; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 0.01); g.gain.setValueAtTime(v, t + 0.18); g.gain.linearRampToValueAtTime(0, t + 0.24); o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + 0.25); }
+  };
+  if (ctx.state === 'running') jouer(); else ctx.resume().then(() => { if (Date.now() - debut < 800) jouer(); }, () => {}); // trop tard : on ne joue pas un vieux bip
 }
 async function eveil(oui) {
   try { if (oui && !veille && document.visibilityState === 'visible') { veille = await navigator.wakeLock?.request('screen'); veille?.addEventListener('release', () => { veille = null; }); } else if (!oui) { await veille?.release(); veille = null; } } catch { /* refusé, par exemple batterie faible */ }
@@ -309,6 +323,11 @@ const A = {
   mode: (v) => { U.mode = v; rendre(); },
   modeseance: (v) => { U.mode = v; refaire(); rendre(); },
   minutes: (v) => { S.reglages.minutes = +v; garder(); if (U.page === 'prevue') refaire(); rendre(); },
+  volume: (v) => { S.reglages.volume = v; garder(); rendre(); bip(); },
+  testson: () => {
+    if (!S.reglages.son) return toast('Les sons sont coupés : active « Son à la fin des chronos » juste au-dessus.');
+    bip(3); setTimeout(() => toast(sons?.state === 'running' ? 'Bips envoyés. Rien entendu ? Désactive le mode silencieux.' : 'Le son est bloqué : ferme l\'appli complètement, puis rouvre-la.'), 1100);
+  },
   niveau: (v) => { S.reglages.niveau = v; garder(); rendre(); },
   materiel: (v) => { const m = S.reglages.materiel; S.reglages.materiel = m.includes(v) ? m.filter((x) => x !== v) : [...m, v]; garder(); rendre(); },
   animer: () => { S.reglages.animer = !bouge(); garder(); rendre(); },
@@ -377,8 +396,7 @@ const A = {
 };
 document.addEventListener('click', (ev) => {
   const b = ev.target.closest('[data-a]'); if (!b) return;
-  if (!sons) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) sons = new AC(); }
-  if (sons?.state !== 'running') sons?.resume?.().catch(() => {});
+  ouvrirSon();
   A[b.dataset.a](b.dataset.v);
 });
 document.addEventListener('change', async (ev) => {
@@ -394,7 +412,11 @@ document.addEventListener('change', async (ev) => {
   if (t.dataset.s) { U[t.dataset.s] = t.value; U.pt = undefined; rendre(); }
   if (['son', 'animer', 'echauf', 'etire'].includes(t.dataset.r)) { S.reglages[t.dataset.r] = t.checked; garder(); }
 });
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && U.page === 'seance') eveil(true); });
+document.addEventListener('visibilitychange', () => {
+  // l'iPhone peut endormir le son quand on change d'appli : on le réveille au retour, et on le recrée au prochain toucher
+  if (document.visibilityState === 'hidden') sonDouteux = !!sons; else sons?.resume().catch(() => {});
+  if (document.visibilityState === 'visible' && U.page === 'seance') eveil(true);
+});
 
 navigator.storage?.persist?.().catch(() => {});
 rendre(); requestAnimationFrame(boucle);

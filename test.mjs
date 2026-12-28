@@ -50,7 +50,7 @@ const hh = [{ date: +new Date(2026, 11, 22), type: 'muscu', exos: [{ id: 'pecs_p
 assert.deepEqual([L.progression('pecs_p', hh)[0].v, L.progression('squat', hh)[0].v, L.progression('dips', hh).length], [10, 15, 0]);
 assert.deepEqual(L.seriesParMuscle(hh, L.lundi(new Date(2026, 11, 28))), { quadris: 2 });
 assert.deepEqual(L.semaines(3, +new Date(2026, 3, 1)).map(L.cleJour), ['2026-03-16', '2026-03-23', '2026-03-30']);
-const vieux = L.nettoyer({ histo: hh, reglages: { v: 3, materiel: ['banc'] } }); assert.equal(vieux.histo.length, 2); assert(vieux.reglages.echauf && vieux.reglages.etire); assert.deepEqual([vieux.poids, vieux.buts], [[], {}]);
+const vieux = L.nettoyer({ histo: hh, reglages: { v: 3, materiel: ['banc'] } }); assert.equal(vieux.histo.length, 2); assert.equal(vieux.reglages.volume, 'fort'); assert(vieux.reglages.echauf && vieux.reglages.etire); assert.deepEqual([vieux.poids, vieux.buts], [[], {}]);
 const neuf = L.nettoyer({ histo: [], poids: [{ date: 2, kg: 71.5 }, { date: 1, kg: 5 }, 'x'], buts: { pecs_p: 20, zz: 3, squat: 'a', constructor: 4 } }); assert.deepEqual([neuf.poids, neuf.buts], [[{ date: 2, kg: 71.5 }], { pecs_p: 20 }]);
 assert.deepEqual(NATATION.map(distance), [400, 500, 600, 700, 800, 1000]);
 assert.equal(L.nettoyer({}), null); assert.equal(L.nettoyer('x'), null);
