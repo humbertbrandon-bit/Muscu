@@ -1,0 +1,101 @@
+import { EXOS, PROGRAMMES, MATERIEL, BANDES } from './donnees.js';
+
+export const disponible = (e, mat) => e.materiel.every((m) => mat.includes(m));
+const placeCharge = (e, total) => e.charge === 'paire' ? Math.floor(total / 2) : total;
+
+// Durée estimée d'une séance, en minutes
+export const duree = (exos) => Math.round(exos.reduce((t, x) => {
+  const e = EXOS[x.id], effort = (e.temps ? x.but : x.but * 3.5) * (e.cote ? 2 : 1);
+  return t + 40 + x.series * effort + (x.series - 1) * e.repos + 30;
+}, 0) / 60);
+
+// Ce qu'on propose aujourd'hui d'après la dernière fois : d'abord des reps, puis du poids
+export function objectif(id, histo, total = 70) {
+  const e = EXOS[id], pas = e.charge === 'barre' ? 2 : 1, plafond = placeCharge(e, total);
+  const der = dernier(id, histo);
+  if (e.bande) return objectifBande(e, der);
+  if (!der) return { but: e.min, kg: Math.min(e.kg, plafond), conseil: e.charge ? 'Première fois : choisis un poids qui te laisse 2 répétitions en réserve.' : '' };
+  const mini = Math.min(...der.sets.map((s) => s.v)), kg = der.sets.at(-1).kg || 0;
+  if (e.charge && mini >= e.max && kg < plafond) { const neuf = Math.min(kg + pas, plafond); return { but: e.min, kg: neuf, conseil: `Tu as réussi toutes tes séries : passe à ${neuf} kg.` }; }
+  if (e.charge && mini < e.min && kg > pas) return { but: e.min, kg: kg - pas, conseil: `C'était un peu lourd : reprends à ${kg - pas} kg.` };
+  if (mini >= e.max) return { but: e.max, kg, conseil: 'Tu maîtrises : ralentis la descente ou choisis une variante plus dure.' };
+  const but = Math.max(e.min, Math.min(e.max, mini + (e.temps ? 5 : 1)));
+  return { but, kg, conseil: e.temps ? `Vise ${but} secondes aujourd'hui.` : `Vise ${but} répétitions aujourd'hui.` };
+}
+// Élastiques : on change de bande au lieu d'ajouter des kilos. Pour une aide, progresser = prendre plus léger.
+export const bandeVoisine = (kg, sens) => BANDES[Math.min(BANDES.length - 1, Math.max(0, BANDES.indexOf(kg) + sens))] ?? BANDES[0];
+function objectifBande(e, der) {
+  const kg = der?.sets.at(-1).kg;
+  if (!BANDES.includes(kg)) return { but: e.min, kg: e.kg, conseil: e.aide ? 'Plus l\'élastique est fort, plus il t\'aide.' : 'Première fois : commence avec l\'élastique le plus léger.' };
+  const mini = Math.min(...der.sets.map((s) => s.v)), plus = bandeVoisine(kg, e.aide ? -1 : 1), moins = bandeVoisine(kg, e.aide ? 1 : -1);
+  if (mini >= e.max && plus !== kg) return { but: e.min, kg: plus, conseil: `Tu as réussi toutes tes séries : prends l'élastique de ${plus} kg.` };
+  if (mini < e.min && moins !== kg) return { but: e.min, kg: moins, conseil: `C'était un peu dur : prends l'élastique de ${moins} kg.` };
+  if (mini >= e.max) return { but: e.max, kg, conseil: e.aide ? 'Essaie maintenant quelques tractions sans élastique.' : 'Tu maîtrises : ralentis le retour ou choisis une variante plus dure.' };
+  const but = Math.max(e.min, Math.min(e.max, mini + 1));
+  return { but, kg, conseil: `Vise ${but} répétitions aujourd'hui.` };
+}
+export function dernier(id, histo) {
+  for (let i = histo.length - 1; i >= 0; i--) { const x = (histo[i].exos || []).find((y) => y.id === id && y.sets.length); if (x) return { ...x, date: histo[i].date }; }
+  return null;
+}
+
+// Exercices interchangeables : même muscle, matériel présent
+export const alternatives = (id, mat, pris = []) => Object.values(EXOS).filter((e) => e.muscle === EXOS[id].muscle && e.id !== id && !pris.includes(e.id) && disponible(e, mat));
+
+function ajuster(exos, minutes) {
+  const x = exos.map((e) => ({ ...e }));
+  while (duree(x) > minutes * 1.08) {
+    const i = x.findLastIndex((e) => e.series > 2);
+    if (i >= 0) x[i].series--; else if (x.length > 2) x.pop(); else break;
+  }
+  return x;
+}
+const preparer = (ids, series, r) => ids.map((id) => ({ id, series, but: objectif(id, r.histo, r.total).but }));
+
+export function seanceDuProgramme(prog, fait, r) {
+  const p = PROGRAMMES.find((q) => q.id === prog), n = fait % 3, semaine = Math.floor(fait / 3), [titre, ids] = p.seances[n], pris = [...ids];
+  const choix = ids.map((id, i) => {
+    let v = r.echanges?.[`${prog}.${n}.${i}`] || id;
+    if (!EXOS[v]) v = id;
+    if (!disponible(EXOS[v], r.materiel)) v = alternatives(v, r.materiel, pris)[0]?.id;
+    if (v) pris.push(v);
+    return v;
+  }).filter((v, i, t) => v && t.indexOf(v) === i);
+  return { titre, prog, n, semaine, exos: ajuster(preparer(choix, p.series[Math.min(semaine, p.series.length - 1)], r), r.minutes) };
+}
+
+// Séance à partir d'un muscle ; mode : tous, poids, corps
+export function seanceMuscle(muscle, mode, r) {
+  const ok = (e) => disponible(e, r.materiel) && (mode === 'tous' || (mode === 'poids') === !!e.charge) && !(r.niveau === 'debutant' && e.dur) && !(r.niveau !== 'debutant' && e.facile && !e.temps);
+  const tous = Object.values(EXOS).filter(ok), direct = tous.filter((e) => e.muscle === muscle), aide = tous.filter((e) => e.second.includes(muscle));
+  if (mode === 'tous') { // on alterne avec poids et sans poids
+    const a = direct.filter((e) => e.charge), b = direct.filter((e) => !e.charge);
+    direct.length = 0;
+    while (a.length || b.length) direct.push(...a.splice(0, 1), ...b.splice(0, 1));
+  }
+  const ids = [...direct.slice(0, 5), ...aide].slice(0, 6).map((e) => e.id);
+  return { exos: ids.length ? ajuster(preparer(ids, 3, r), r.minutes) : [] };
+}
+
+export const lundi = (d) => { const x = new Date(d); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - (x.getDay() + 6) % 7); return x.getTime(); };
+export const cetteSemaine = (histo, type, now = Date.now()) => histo.filter((h) => h.type === type && lundi(h.date) === lundi(now)).length;
+
+// Contrôle d'une sauvegarde importée : on ne garde que ce qu'on connaît
+export function nettoyer(d) {
+  if (!d || typeof d !== 'object' || !Array.isArray(d.histo)) return null;
+  const num = (v, a, b, def) => Number.isFinite(+v) ? Math.min(b, Math.max(a, +v)) : def;
+  const histo = d.histo.filter((h) => h && Number.isFinite(h.date) && ['muscu', 'natation'].includes(h.type)).map((h) => ({
+    date: h.date, type: h.type, titre: String(h.titre || '').slice(0, 80), minutes: num(h.minutes, 0, 600, 0), metres: num(h.metres, 0, 20000, 0),
+    exos: (Array.isArray(h.exos) ? h.exos : []).filter((x) => x && EXOS[x.id] && Array.isArray(x.sets)).map((x) => ({ id: x.id, sets: x.sets.slice(0, 20).map((s) => ({ v: num(s?.v, 0, 3600, 0), kg: num(s?.kg, 0, 500, 0) })) }))
+  })).sort((a, b) => a.date - b.date);
+  const r = d.reglages || {}, p = d.prog || {};
+  return {
+    histo, natation: num(d.natation, 0, 1000, 0),
+    prog: PROGRAMMES.some((q) => q.id === p.id) ? { id: p.id, fait: Math.floor(num(p.fait, 0, 24, 0)) } : { id: 'muscle', fait: 0 },
+    reglages: {
+      v: 3, materiel: [...new Set(Array.isArray(r.materiel) ? [...r.materiel, ...(r.v === 3 ? [] : r.v === 2 ? ['support'] : ['traction', 'paralleles', 'support'])] : Object.keys(MATERIEL))].filter((m) => Object.hasOwn(MATERIEL, m)),
+      minutes: num(r.minutes, 20, 60, 40), total: num(r.total, 2, 300, 70), niveau: r.niveau === 'inter' ? 'inter' : 'debutant', son: r.son !== false, animer: r.animer === true || (r.animer === false ? false : null)
+    },
+    echanges: Object.fromEntries(Object.entries(d.echanges || {}).filter(([k, v]) => /^\w+\.\d\.\d$/.test(k) && EXOS[v]))
+  };
+}
