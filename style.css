@@ -41,10 +41,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .barre button { min-height: 44px; padding: 0; border: 0; background: none; font-weight: 600; text-decoration: underline; }
 /* corps */
 .corps { display: grid; grid-template-columns: 38% 1fr; gap: 20px; align-items: center; }
-.corps svg { width: 100%; max-height: 300px; }
+.corps svg { width: 100%; max-height: 360px; }
 .corps svg g[data-a] { cursor: pointer; }
 .muscles { display: flex; flex-direction: column; gap: 4px; }
-.muscles button { min-height: 46px; padding: 0 18px; border: 0; border-radius: 23px; background: none; text-align: left; font-size: 18px; font-weight: 600; }
+.muscles button { min-height: 44px; padding: 0 18px; border: 0; border-radius: 22px; background: none; text-align: left; font-size: 18px; font-weight: 600; }
 .muscles [aria-pressed=true] { background: var(--or); color: var(--encre); }
 .duo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; }
 .tuile { padding: 0; border: 0; background: none; text-align: left; }
@@ -83,8 +83,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .leg-m.b::before { background: var(--ciel); }
 /* réglages */
 label.champ { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 52px; }
-input[type=number], select { min-height: 48px; padding: 0 14px; border: 2px solid var(--bord); border-radius: 14px; background: var(--fond); font-size: 17px; font-weight: 600; }
-input[type=number] { width: 110px; }
+input[type=number], input[type=text], select { min-height: 48px; padding: 0 14px; border: 2px solid var(--bord); border-radius: 14px; background: var(--fond); font-size: 17px; font-weight: 600; }
+input[type=number], input[type=text] { width: 110px; }
+select { width: 100%; }
 input[type=checkbox] { width: 28px; height: 28px; accent-color: var(--or); }
 ol.pas { margin: 0; padding-left: 22px; } ol.pas li { padding: 4px 0; }
 #nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 2; display: flex; justify-content: center; padding-bottom: env(safe-area-inset-bottom); background: #0B2833; }
@@ -93,3 +94,22 @@ ol.pas { margin: 0; padding-left: 22px; } ol.pas li { padding: 4px 0; }
 #nav [aria-current] { color: var(--or); }
 #toast { pointer-events: none; position: fixed; left: 20px; right: 20px; bottom: calc(env(safe-area-inset-bottom) + 84px); z-index: 3; max-width: 480px; margin: 0 auto; padding: 14px 18px; border-radius: 16px; background: var(--texte); color: var(--encre); font-weight: 600; text-align: center; }
 #toast:empty { display: none; }
+/* suivi */
+.cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; text-align: center; }
+.cal span { color: var(--doux); font-size: 13px; }
+.cal button { aspect-ratio: 1; min-width: 0; padding: 0; border: 2px solid transparent; border-radius: 14px; background: none; font-weight: 600; }
+.cal button:disabled { color: var(--doux); cursor: default; }
+.cal .auj { border-color: var(--bord); }
+.cal .muscu { background: var(--or); color: var(--encre); }
+.cal .natation { background: var(--ciel); color: var(--encre); }
+.cal .muscu.natation { background: linear-gradient(135deg, var(--or) 50%, var(--ciel) 50%); }
+.cal [aria-pressed=true] { border-color: #fff; }
+.rond.petit { width: 44px; height: 44px; }
+.rond:disabled { opacity: .35; }
+summary { display: block; cursor: pointer; } summary::-webkit-details-marker { display: none; }
+summary b, summary span { display: block; }
+.simple { list-style: none; margin: 12px 0 0; padding: 0; } .simple li { padding: 6px 0; } .simple span { display: block; }
+.graphe { margin: 0; } .graphe svg { display: block; width: 100%; } .graphe g[data-a] { cursor: pointer; }
+.graphe figcaption { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; margin-bottom: 8px; } .graphe figcaption b { font-size: 24px; } .cible { margin-left: auto; }
+.barres { display: grid; grid-template-columns: auto 1fr auto; gap: 8px 12px; align-items: center; } .barres i { height: 10px; } .barres i b { display: block; height: 100%; border-radius: 0 4px 4px 0; background: var(--or); }
+.bloc .jauge { background: var(--fond); }

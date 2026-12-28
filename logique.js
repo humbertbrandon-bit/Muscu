@@ -1,4 +1,4 @@
-import { EXOS, PROGRAMMES, MATERIEL, BANDES } from './donnees.js';
+import { EXOS, PROGRAMMES, MATERIEL, BANDES, DOUX, CHAUFFE, ETIRE } from './donnees.js';
 
 export const disponible = (e, mat) => e.materiel.every((m) => mat.includes(m));
 const placeCharge = (e, total) => e.charge === 'paire' ? Math.floor(total / 2) : total;
@@ -64,18 +64,50 @@ export function seanceDuProgramme(prog, fait, r) {
   return { titre, prog, n, semaine, exos: ajuster(preparer(choix, p.series[Math.min(semaine, p.series.length - 1)], r), r.minutes) };
 }
 
-// Séance à partir d'un muscle ; mode : tous, poids, corps
-export function seanceMuscle(muscle, mode, r) {
+// Séance à partir de 1 à 4 muscles ; mode : tous, poids, corps
+export function seanceMuscles(muscles, mode, r) {
   const ok = (e) => disponible(e, r.materiel) && (mode === 'tous' || (mode === 'poids') === !!e.charge) && !(r.niveau === 'debutant' && e.dur) && !(r.niveau !== 'debutant' && e.facile && !e.temps);
-  const tous = Object.values(EXOS).filter(ok), direct = tous.filter((e) => e.muscle === muscle), aide = tous.filter((e) => e.second.includes(muscle));
-  if (mode === 'tous') { // on alterne avec poids et sans poids
-    const a = direct.filter((e) => e.charge), b = direct.filter((e) => !e.charge);
-    direct.length = 0;
-    while (a.length || b.length) direct.push(...a.splice(0, 1), ...b.splice(0, 1));
+  const tous = Object.values(EXOS).filter(ok), files = muscles.map((m) => {
+    const direct = tous.filter((e) => e.muscle === m), a = direct.filter((e) => e.charge), b = direct.filter((e) => !e.charge), l = [];
+    while (a.length || b.length) l.push(...a.splice(0, 1), ...b.splice(0, 1)); // on alterne avec et sans poids
+    return [...l.slice(0, 5), ...tous.filter((e) => e.second.includes(m))].map((e) => e.id);
+  });
+  const ids = [], max = muscles.length > 3 ? 8 : 6;
+  while (ids.length < max && files.some((f) => f.length)) for (const f of files) { // un exercice par muscle, à tour de rôle
+    while (f.length && ids.includes(f[0])) f.shift();
+    if (f.length && ids.length < max) ids.push(f.shift());
   }
-  const ids = [...direct.slice(0, 5), ...aide].slice(0, 6).map((e) => e.id);
-  return { exos: ids.length ? ajuster(preparer(ids, 3, r), r.minutes) : [] };
+  const exos = ids.length ? ajuster(preparer(ids, 3, r), r.minutes) : [];
+  return { exos, absents: muscles.filter((m) => !exos.some((x) => EXOS[x.id].muscle === m || EXOS[x.id].second.includes(m))) };
 }
+
+// Muscles d'une liste d'exercices, du plus au moins travaillé
+function musclesDe(ids) {
+  const n = {};
+  for (const id of ids) { n[EXOS[id].muscle] = (n[EXOS[id].muscle] || 0) + 1; for (const m of EXOS[id].second) n[m] = (n[m] || 0) + 0.4; }
+  return Object.keys(n).sort((a, b) => n[b] - n[a]);
+}
+export function echauffement(ids) {
+  const l = ['marche', 'jack'], files = musclesDe(ids).map((m) => [...CHAUFFE[m]]);
+  while (l.length < 6 && files.some((f) => f.length)) for (const f of files) { const x = f.shift(); if (x && !l.includes(x) && l.length < 6) l.push(x); }
+  return l;
+}
+export const etirements = (ids) => [...new Set(musclesDe(ids).map((m) => ETIRE[m]))].slice(0, 5);
+export const PREPA = 5; // secondes pour se placer
+export const dureeDoux = (l) => Math.max(1, Math.round(l.reduce((t, id) => t + DOUX[id].s + PREPA, 0) / 60));
+
+// --- progrès
+export const unite = (e) => e.charge ? 'kg' : e.temps ? 's' : 'reps';
+export const progression = (id, histo) => histo.flatMap((h) => { const x = (h.exos || []).find((y) => y.id === id && y.sets.length); return x ? [{ date: h.date, v: Math.max(...x.sets.map((s) => EXOS[id].charge ? s.kg : s.v)) }] : []; });
+export function seriesParMuscle(histo, lun) {
+  const n = {};
+  for (const h of histo) if (h.type === 'muscu' && lundi(h.date) === lun) for (const x of h.exos) n[EXOS[x.id].muscle] = (n[EXOS[x.id].muscle] || 0) + x.sets.length;
+  return n;
+}
+export function semaines(n, now = Date.now()) { // lundis des n dernières semaines
+  return Array.from({ length: n }, (_, i) => { const d = new Date(lundi(now)); d.setDate(d.getDate() - 7 * (n - 1 - i)); return d.getTime(); });
+}
+export const cleJour = (d) => { const x = new Date(d); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
 
 export const lundi = (d) => { const x = new Date(d); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - (x.getDay() + 6) % 7); return x.getTime(); };
 export const cetteSemaine = (histo, type, now = Date.now()) => histo.filter((h) => h.type === type && lundi(h.date) === lundi(now)).length;
@@ -94,8 +126,11 @@ export function nettoyer(d) {
     prog: PROGRAMMES.some((q) => q.id === p.id) ? { id: p.id, fait: Math.floor(num(p.fait, 0, 24, 0)) } : { id: 'muscle', fait: 0 },
     reglages: {
       v: 3, materiel: [...new Set(Array.isArray(r.materiel) ? [...r.materiel, ...(r.v === 3 ? [] : r.v === 2 ? ['support'] : ['traction', 'paralleles', 'support'])] : Object.keys(MATERIEL))].filter((m) => Object.hasOwn(MATERIEL, m)),
-      minutes: num(r.minutes, 20, 60, 40), total: num(r.total, 2, 300, 70), niveau: r.niveau === 'inter' ? 'inter' : 'debutant', son: r.son !== false, animer: r.animer === true || (r.animer === false ? false : null)
+      minutes: num(r.minutes, 20, 60, 40), total: num(r.total, 2, 300, 70), niveau: r.niveau === 'inter' ? 'inter' : 'debutant', son: r.son !== false, animer: r.animer === true || (r.animer === false ? false : null),
+      echauf: r.echauf !== false, etire: r.etire !== false
     },
+    poids: (Array.isArray(d.poids) ? d.poids : []).filter((x) => x && Number.isFinite(x.date) && x.kg >= 20 && x.kg <= 400).map((x) => ({ date: x.date, kg: +x.kg })).sort((a, b) => a.date - b.date),
+    buts: Object.fromEntries(Object.entries(d.buts || {}).filter(([k, v]) => Object.hasOwn(EXOS, k) && v >= 1 && v <= 1000).map(([k, v]) => [k, +v])),
     echanges: Object.fromEntries(Object.entries(d.echanges || {}).filter(([k, v]) => /^\w+\.\d\.\d$/.test(k) && EXOS[v]))
   };
 }

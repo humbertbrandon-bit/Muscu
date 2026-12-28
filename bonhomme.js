@@ -21,7 +21,7 @@ abdos_c: { p: { h: [87, 126], a: 83, A: [91, 2], F: [34, 134], ft: 75 }, q: { h:
 quadris_p: { p: { ...STAND, R: [15, 12] }, q: { h: [73, 117], a: 30 }, load: 'disc', hl: 'thF' },
 quadris_c: { p: { h: [92, 91], a: 2, A: [125, 40], F: [120, 140], F2: [60, 135], ft: 10 }, q: { h: [92, 112] }, hl: 'thF' },
 trapezes_p: { p: { ...STAND, R: [12, 34] }, q: { R: [13, 3] }, bend: -1, load: 'plate', hl: 'trap' },
-trapezes_c: { p: { h: [98, 136], a: 90, R: [38, 2], F: [45, 138], ft: 180 }, q: { a: 68, R: [36, -14], F: [47, 124] }, hl: 'trap' },
+trapezes_c: { p: { h: [98, 136], a: 90, R: [38, 2], F: [45, 138], ft: 180 }, q: { a: 68, R: [36, -14], F: [47, 124] }, hl: 'low' },
 dorsaux_p: { p: { h: [78, 91], a: 64, R: [2, 38], F: [92, 140], ft: 12 }, q: { R: [-15, 9] }, load: 'db', hl: 'lat' },
 dorsaux_c: { p: { h: [76, 134], a: 14, R: [35, 14], F: [128, 137], ft: -80 }, q: { a: -4, R: [8, 23] }, band: 'foot', hl: 'lat' },
 triceps_p: { p: { ...STAND, A: [-84, -84] }, q: { A: [-80, -222] }, load: 'db', hl: 'arm' },
@@ -40,7 +40,7 @@ pompes_declinees: { p: { h: [85, 106], a: 90, H: [128, 143], F: [33, 106], ft: 7
 pompes_genoux: { p: { h: [88, 125], a: 62, H: [127, 143], F: [39, 129], ft: 215 }, q: { h: [91, 133], a: 80 }, hl: 'pec' },
 elevations_lat: { p: { ...STAND, J: [1, 20, 2, 38] }, q: { J: [2, 2, 5, 3] }, load: 'db', hl: 'sh' },
 elevations_front: { p: { ...STAND, A: [90, 86] }, q: { A: [2, -4] }, load: 'db', hl: 'sh' },
-oiseau: { p: { h: [78, 91], a: 64, J: [1, 20, 2, 38], F: [92, 140], ft: 12 }, q: { J: [2, 3, 5, 5] }, load: 'db', hl: 'sh' },
+oiseau: { p: { h: [78, 91], a: 64, J: [1, 20, 2, 38], F: [92, 140], ft: 12 }, q: { J: [2, 3, 5, 5] }, load: 'db', hl: 'post' },
 dev_elastique: { p: { ...STAND, R: [9, -7] }, q: { R: [3, -38] }, band: 'foot', hl: 'sh' },
 curl_marteau: { p: { ...STAND, A: [92, 86] }, q: { A: [86, -50] }, load: 'db', hl: 'arm' },
 curl_barre: { p: { ...STAND, A: [90, 78] }, q: { A: [82, -52] }, load: 'plate', hl: 'arm' },
@@ -49,15 +49,15 @@ pompes_serrees: { p: { h: [90, 119], a: 70, H: [129, 143], F: [38, 134], ft: 75 
 kickback: { p: { h: [78, 91], a: 64, A: [158, 92], F: [92, 140], ft: 12 }, q: { A: [158, 164] }, load: 'db', hl: 'arm' },
 barre_front: { p: { h: [112, 108], a: -90, A: [-92, -90], F: [142, 140], ft: 14 }, q: { A: [-98, -196] }, load: 'plate', hl: 'arm', bench: PLAT },
 rowing_barre: { p: { h: [78, 91], a: 64, R: [2, 38], F: [92, 140], ft: 12 }, q: { R: [-13, 14] }, load: 'plate', hl: 'lat' },
-ecarte_elastique: { p: { ...STAND, J: [19, 1, 38, 0] }, q: { J: [3, 1, 6, 2] }, hl: 'trap' },
+ecarte_elastique: { p: { ...STAND, J: [19, 1, 38, 0] }, q: { J: [3, 1, 6, 2] }, hl: 'mid' },
 pullover: { p: { h: [112, 108], a: -90, A: [-88, -84], F: [142, 140], ft: 14 }, q: { A: [-160, -168] }, load: 'disc', hl: 'lat', bench: PLAT },
 haussements: { p: { ...STAND, R: [2, 38] }, q: { R: [2, 33] }, load: 'db', hl: 'trap' },
 crunch: { p: { h: [112, 135], a: -89, J: [6, -18, -8, -9], F: [142, 140], ft: 10 }, q: { a: -60, J: [12, -14, -4, -13] }, hl: 'abs' },
 releve_jambes: { p: { h: [100, 136], a: -90, R: [36, 6], F: [152, 133], ft: -60 }, q: { F: [106, 84], ft: -10 }, hl: 'abs' },
-gainage_lateral: { p: { h: [87, 134], a: 74, A: [91, 2], F: [35, 139], ft: -70 }, q: { h: [86, 124], a: 84 }, hl: 'abs' },
+gainage_lateral: { p: { h: [87, 134], a: 74, A: [91, 2], F: [35, 139], ft: -70 }, q: { h: [86, 124], a: 84 }, hl: 'obl' },
 grimpeur: { p: { h: [90, 114], a: 74, H: [130, 143], F: [38, 134], F2: [92, 137], ft: 70 }, q: { F: [92, 137], F2: [38, 134] }, hl: 'abs' },
 insecte: { p: { h: [104, 136], a: -90, J: [0, -20, 0, -38], J2: [0, -20, 0, -38], F: [130, 108], F2: [130, 108], ft: -50 }, q: { J2: [-19, -4, -37, -6], F: [156, 128] }, hl: 'abs' },
-rotation_russe: { p: { h: [88, 134], a: -28, R: [24, 15], F: [138, 130], ft: -20 }, q: { a: -24, R: [22, 18] }, load: 'disc', hl: 'abs' },
+rotation_russe: { p: { h: [88, 134], a: -28, R: [24, 15], F: [138, 130], ft: -20 }, q: { a: -24, R: [22, 18] }, load: 'disc', hl: 'obl' },
 chien_oiseau: { p: { h: [78, 112], a: 82, H: [121, 143], J2: [0, 19, 2, 37], F: [54, 139], F2: [54, 139], ft: 170 }, q: { J2: [19, -3, 37, -6], F: [26, 102] }, hl: 'abs' },
 squat: { p: { ...STAND, R: [14, 32] }, q: { h: [73, 117], a: 32, R: [37, 6] }, hl: 'thF' },
 squat_barre: { p: { ...STAND, R: [-5, 1] }, q: { h: [73, 115], a: 34 }, load: 'plate', hl: 'thF' },
@@ -68,7 +68,7 @@ montee_banc: { p: { h: [94, 89], a: 14, A: [96, 70], F: [118, 113], F2: [86, 140
 squat_sumo: { p: { ...STAND, R: [3, 38] }, q: { h: [84, 114], a: 12, R: [8, 37] }, load: 'disc', hl: 'glu' },
 pont_une_jambe: { p: { h: [104, 136], a: -90, R: [36, 6], F: [132, 140], F2: [154, 122], ft: 10 }, q: { h: [100, 117], a: -115, F2: [146, 92] }, hl: 'glu' },
 ext_hanche: { p: { h: [78, 112], a: 82, H: [121, 143], F: [54, 139], F2: [54, 139], ft: 170 }, q: { F: [32, 88], ft: 200 }, hl: 'glu' },
-pas_lateral: { p: { h: [85, 100], a: 20, R: [18, 16], F: [94, 140], ft: 12 }, q: { h: [84, 103] }, hl: 'glu' },
+pas_lateral: { p: { h: [85, 100], a: 20, R: [18, 16], F: [94, 140], ft: 12 }, q: { h: [84, 103] }, hl: 'gmed' },
 good_morning: { p: { ...STAND, R: [-5, 1] }, q: { h: [77, 92], a: 70 }, load: 'plate', hl: 'thB' },
 souleve_halteres: { p: { ...STAND, R: [4, 38] }, q: { h: [77, 92], a: 70, R: [-2, 38] }, load: 'db', hl: 'thB' },
 souleve_une_jambe: { p: { ...STAND, R: [4, 38], F2: [92, 140] }, q: { h: [86, 90], a: 76, R: [0, 38], F2: [36, 78] }, load: 'db', hl: 'thB' },
@@ -88,7 +88,7 @@ maintien_dips: { p: { h: [97, 78], a: 2, J: [-2, 19, 0.7, 38], F: [90, 128], ft:
 genoux_barres: { p: { h: [97, 78], a: 2, J: [-2, 19, 0.7, 38], F: [94, 131], ft: 50 }, q: { F: [121, 99], ft: 30 }, hl: 'abs', bench: PARA },
 tirage_haut: { p: { h: [92, 118], a: 0, J: [2, -19, 6, -37], F: [66, 143], ft: 180 }, q: { J: [8, 13, 8, -6] }, band: [100, 14], hl: 'lat', bench: PORT },
 triceps_elastique: { p: { ...STAND, A: [84, -40] }, q: { A: [88, 66] }, band: [122, 14], hl: 'arm', bench: [[142, 8, 142, 146, 5], [142, 14, 122, 14, 6]] },
-face_pull: { p: { ...STAND, J: [19, 0, 38, 0] }, q: { J: [-3, -5, 12, -9] }, band: [150, 48], hl: 'sh', bench: [[154, 8, 154, 146, 5]] },
+face_pull: { p: { ...STAND, J: [19, 0, 38, 0] }, q: { J: [-3, -5, 12, -9] }, band: [150, 48], hl: 'post', bench: [[154, 8, 154, 146, 5]] },
 pecs_elastique: { p: { ...STAND, J: [-14, 11, 5, 9] }, q: { J: [19, 2, 38, 3] }, band: [40, 56], hl: 'pec', bench: [[36, 8, 36, 146, 5]] },
 squat_elastique: { p: { ...STAND, R: [10, -2] }, q: { h: [73, 117], a: 32, R: [10, -2] }, band: 'foot', hl: 'thF' },
 souleve_elastique: { p: { ...STAND, R: [4, 38] }, q: { h: [77, 92], a: 70, R: [-2, 38] }, band: 'foot', hl: 'thB' },
@@ -102,6 +102,70 @@ crawl: { p: { h: [82, 97], a: 85, F: [31, 98], F2: [31, 106], ft: 175 }, q: { F:
 repos: { p: { ...STAND, A: [122, 38] }, q: { h: [95, 89.5], a: 5 }, speed: 0.7 },
 bravo: { p: { h: [95, 98], a: 0, R: [8, -34], F: [95, 140], ft: 14 }, q: { h: [95, 78], F: [95, 129], ft: 60 }, speed: 1.8 }
 };
+// --- six muscles de plus : poses construites à partir des précédentes
+const M = MOVES, POTEAU = [[154, 8, 154, 146, 5]], MUR = [[140, 30, 140, 146, 6]];
+const VENTRE = { h: [98, 136], a: 90, R: [38, 2], F: [45, 138], ft: 180 }, COTE = { h: [90, 134], a: 75, A: [95, 0], F: [37, 136], F2: [37, 141], ft: 180 };
+const DOS_SOL = { h: [104, 136], a: -90, R: [36, 6], F: [132, 140], ft: 10 };
+Object.assign(MOVES, {
+oiseau_incline: { ...M.rowing_incline, p: { h: [72, 104], a: 50, J: [1, 20, 2, 38], F: [52, 140], ft: 20 }, q: { J: [3, 3, 5, 6] }, hl: 'post' },
+rowing_ouvert: { ...M.oiseau, q: { J: [3, 3, 5, 21] }, hl: 'post' },
+croise_elastique: { ...M.oiseau, load: '', band: 'foot', hl: 'post' },
+y_sol: { p: VENTRE, q: { a: 82, R: [35, -14] }, hl: 'post' },
+poignets_inverse: { ...M.curl_poignets, p: { ...M.curl_poignets.p, A: [70, 32] }, q: { A: [70, 8] } },
+curl_inverse: { ...M.curl_barre, hl: 'fore' },
+flexion_lat: { p: { ...STAND, R: [3, 38] }, q: { R: [3, 38] }, load: 'db', hl: 'obl', mieux: 1 },
+crunch_velo: { p: { h: [106, 135], a: -62, J: [12, -14, -4, -13], F: [122, 110], F2: [156, 126], ft: 10 }, q: { F: [156, 126], F2: [122, 110] }, hl: 'obl' },
+talons: { p: { h: [108, 135], a: -70, R: [32, 16], F: [138, 140], ft: 10 }, q: { R: [38, 14] }, hl: 'obl', mieux: 1 },
+rotation_elastique: { p: { ...STAND, J: [17, 4, 35, 4] }, q: { J: [18, 2, 37, 1] }, hl: 'obl', mieux: 1 },
+cosaque: { p: { ...STAND, R: [16, 18] }, q: { h: [80, 114], a: 26, R: [20, 14] }, hl: 'add', mieux: 1 },
+fente_laterale: { p: { ...STAND, R: [12, 14] }, q: { h: [80, 110], a: 24, R: [14, 14] }, load: 'disc', hl: 'add', mieux: 1 },
+add_elastique: { p: { ...STAND, J: [-13, 16, 0, 30] }, q: { F: [97, 138] }, hl: 'add', mieux: 1 },
+serrer_genoux: { ...M.fessiers_c, hl: 'add' },
+add_couche: { p: { ...COTE, F: [37, 141], F2: [68, 141] }, q: { F: [40, 122] }, s2: 1, hl: 'add', nom1: 'De face' },
+haussements_barre: { p: { ...STAND, R: [6, 38] }, q: { R: [6, 33] }, load: 'plate', hl: 'trap' },
+haussements_elastique: { ...M.haussements, load: '', band: 'foot' },
+abaissements: { p: { h: [97, 84], a: 2, J: [-2, 15, 0.7, 32], F: [90, 134], ft: 50 }, q: { h: [97, 78], J: [-2, 19, 0.7, 38], F: [90, 128] }, hl: 'trap', bench: PARA },
+pompes_scap: { p: { h: [88, 119], a: 70, H: [129, 143], F: [36, 134], ft: 75 }, q: { h: [89, 123], a: 75 }, hl: 'trap' },
+ange_sol: { p: { h: [98, 136], a: 84, J: [19, -2, 38, -4], F: [45, 138], ft: 180 }, q: { J: [-17, -9, -36, -10] }, hl: 'mid' },
+tractions_omoplates: { p: M.tractions.p, q: { h: [98, 84], J: [1, -16, 2, -32], F: [88, 127] }, hl: 'mid', bench: PORT },
+rowing_large: { ...M.rowing_barre, p: { h: [78, 91], a: 64, J: [1, 20, 2, 38], F: [92, 140], ft: 12 }, q: { J: [3, 3, 6, 20] }, hl: 'mid' },
+tirage_poitrine: { p: { ...STAND, J: [19, 1, 38, 0] }, q: { J: [-14, 10, 4, 8] }, band: [150, 54], hl: 'mid', bench: POTEAU },
+good_halteres: { p: { ...STAND, R: [12, 14] }, q: { h: [77, 92], a: 66, R: [4, 18] }, load: 'disc', hl: 'low' },
+good_elastique: { ...M.good_morning, load: '', band: 'foot', hl: 'low' },
+nageur: { p: { h: [98, 136], a: 80, J: [18, -7, 36, -14], J2: [18, 3, 36, 8], F: [45, 138], F2: [47, 124], ft: 180 }, q: { J: [18, 3, 36, 8], J2: [18, -7, 36, -14], F: [47, 124], F2: [45, 138] }, hl: 'low' },
+planche_inversee: { p: { h: [90, 133], a: -55, H: [56, 143], F: [142, 141], ft: -50 }, q: { h: [92, 121], a: -62 }, hl: 'low' },
+fente_croisee: { ...M.fentes_p, hl: 'gmed', mieux: 1 },
+abduction_couche: { p: COTE, q: { F: [43, 106] }, hl: 'gmed', nom1: 'De face' },
+borne: { ...M.ext_hanche, q: { F: [62, 122] }, hl: 'gmed', mieux: 1 },
+abduction_debout: { p: { ...STAND, J: [-13, 16, 0, 30] }, q: { F: [97, 136] }, hl: 'gmed', mieux: 1 },
+mollets_barre: { p: { ...STAND, R: [-5, 1] }, q: { h: [97, 80], F: [97, 132], ft: 48 }, load: 'plate', hl: 'calf' },
+// --- échauffement
+marche: { p: { h: [95, 88], a: 2, J: [8, 18, 24, 10], J2: [-10, 17, -4, 34], F: [95, 140], F2: [108, 112], ft: 14 }, q: { J: [-10, 17, -4, 34], J2: [8, 18, 24, 10], F: [108, 112], F2: [95, 140] }, speed: 1.6 },
+jack: { p: { ...STAND, J: [2, 20, 3, 38] }, q: { J: [2, -19, 3, -37] }, speed: 1.4, mieux: 1 },
+cercles_bras: { p: { ...STAND, A: [90, 90] }, q: {}, spin: true, speed: 1.4 },
+rotation_buste: { p: { ...STAND, J: [6, 17, 20, 8] }, q: { J: [8, 16, 22, 7] }, mieux: 1 },
+balancier: { p: { h: [95, 88], a: 2, J: [17, 7, 34, 4], F: [70, 132], F2: [92, 140], ft: 14 }, q: { F: [126, 126] }, speed: 1.2, bench: [[132, 40, 132, 146, 6]] },
+talons_fesses: { p: { h: [95, 88], a: 4, A: [115, 0], F: [95, 140], F2: [74, 108], ft: 30 }, q: { F: [74, 108], F2: [95, 140] }, speed: 1.6 },
+charniere: { p: { ...STAND, R: [8, 14] }, q: { h: [77, 92], a: 66, R: [2, 16] } },
+roul_epaules: { ...M.haussements, load: '', hl: '' },
+// --- étirements
+et_pecs: { p: { ...STAND, J: [-18, -1, -35, 2] }, q: { h: [99, 88], a: 5, J: [-19, 0, -39, 1] }, speed: 0.5, hl: 'pec', bench: [[60, 20, 60, 146, 6]] },
+et_dorsaux: { p: { h: [66, 122], a: 92, J: [18, 8, 36, 15], F: [52, 141], ft: 180 }, q: { h: [62, 126], a: 100, J: [18, 4, 37, 8] }, speed: 0.5, hl: 'lat' },
+et_triceps: { p: { ...STAND, A: [-80, -215] }, q: { A: [-92, -228] }, speed: 0.5, hl: 'arm', mieux: 1 },
+et_epaules: { p: { ...STAND, J: [14, 8, 14, 10] }, q: { J: [12, 8, 10, 10] }, speed: 0.5, hl: 'sh', mieux: 1 },
+et_biceps: { p: { ...STAND, J: [-10, 17, -22, 31] }, q: { a: -3, J: [-16, 11, -33, 20] }, speed: 0.5, hl: 'arm' },
+et_quadris: { p: { h: [95, 88], a: 2, R: [-13, 37], J2: [18, 5, 36, 6], F: [80, 96], F2: [92, 140], ft: 200 }, q: { F: [82, 88], R: [-13, 34] }, speed: 0.5, hl: 'thF', bench: [[134, 40, 134, 146, 6]] },
+et_ischios: { p: { h: [84, 91], a: 30, R: [-2, 36], F: [106, 140], F2: [80, 141], ft: -30 }, q: { h: [80, 93], a: 62, R: [-14, 33] }, speed: 0.5, hl: 'thB' },
+et_fessiers: { p: { h: [104, 136], a: -90, R: [34, -14], F: [134, 112], F2: [126, 100], ft: -20 }, q: { F: [122, 106], F2: [114, 96], R: [32, -20] }, speed: 0.5, hl: 'glu' },
+et_mollets: { p: { h: [92, 92], a: 12, J: [18, 4, 36, 2], F: [64, 137], F2: [112, 140], ft: 10 }, q: { h: [97, 94], a: 14, J: [15, 9, 30, 4] }, speed: 0.5, hl: 'calf', bench: MUR },
+et_abdos: { p: { h: [84, 138], a: 74, H: [118, 143], F: [31, 141], ft: 180 }, q: { a: 48 }, speed: 0.5, hl: 'abs' },
+et_adducteurs: { p: { h: [84, 136], a: 2, R: [18, 34], F: [108, 141], ft: 0 }, q: { a: 14, R: [12, 34] }, speed: 0.5, hl: 'add', mieux: 1 },
+et_avantbras: { p: { ...STAND, J: [19, 1, 38, 0], J2: [12, 13, 34, 8] }, q: { J: [19, 0, 38, -2], J2: [12, 12, 35, 4] }, speed: 0.5, hl: 'fore' },
+et_trapezes: { p: { ...STAND, R: [3, 38] }, q: { R: [3, 38] }, speed: 0.5, hl: 'trap', mieux: 1 },
+et_lombaires: { p: { h: [104, 136], a: -90, R: [32, -18], F: [128, 116], ft: 0 }, q: { h: [103, 134], a: -92, F: [114, 113], R: [25, -22] }, speed: 0.5, hl: 'low' },
+et_obliques: { p: { ...STAND, J: [0, -19, 2, -36], J2: [2, 20, 3, 38] }, q: { J: [1, -18, 3, -34] }, speed: 0.5, hl: 'obl', mieux: 1 }
+});
+
 const DEB = { t: 30, s: [15, 49], e: [21, 68], w: [23, 87], h: [7, 90], k: [9, 116], f: [10, 141] };
 const SOL = { t: 24, s: [15, 43], e: [25, 62], w: [27, 80], h: [7, 82], k: [8, 108], f: [8, 134] };
 export const VUES = {
@@ -193,6 +257,63 @@ mollets_assis: ['face', { t: 56, s: [15, 75], e: [22, 92], w: [15, 104], h: [8, 
 };
 export const NOMVUE = { face: 'De face', dos: 'De dos', dessus: 'Du dessus' };
 
+const V = VUES, HANCHES = { ...DEB, e: [29, 66], w: [11, 84] };
+Object.assign(VUES, {
+oiseau_incline: ['face', V.rowing_incline[1], { e: [33, 72], w: [51, 66] }, V.rowing_incline[3]],
+rowing_ouvert: ['face', V.oiseau[1], { e: [34, 71], w: [33, 90] }, { load: 'db' }],
+croise_elastique: ['face', V.oiseau[1], V.oiseau[2], { elas: true }],
+y_sol: ['dessus', { ...SOL, t: 28, s: [15, 46], e: [26, 30], w: [36, 14], f: [8, 136] }, { e: [28, 32], w: [40, 18] }, {}],
+poignets_inverse: V.curl_poignets, curl_inverse: V.curl_barre,
+flexion_lat: ['face', { ...DEB, tx: -3, Le: [33, 42], Lw: [13, 32] }, { tx: 15, s: [15, 53], t: 36, e: [20, 73], w: [21, 93], Le: [34, 44], Lw: [12, 37] }, { load: 'seul' }],
+crunch_velo: ['dessus', { ...SOL, t: 36, s: [15, 52], e: [31, 45], w: [12, 36], tx: -5, k: [9, 86], f: [9, 100], Lk: [8, 108], Lf: [8, 134] }, { tx: 5, k: [8, 108], f: [8, 134], Lk: [9, 86], Lf: [9, 100] }, {}],
+talons: ['dessus', { ...SOL, t: 28, s: [15, 46], e: [20, 64], w: [20, 83], k: [12, 100], f: [15, 114], tx: -8 }, { tx: 8 }, {}],
+rotation_elastique: ['face', { ...DEB, e: [16, 58], w: [3, 62], mx: -26, tx: -4 }, { mx: 28, tx: 4 }, { banc: 'M34 14 L34 146', tire: [36, 58] }],
+cosaque: ['face', { ...DEB, e: [16, 64], w: [4, 62], tx: 0, hx: 0, h: [8, 92], k: [22, 115], f: [34, 141], Lk: [22, 115], Lf: [34, 141] }, { t: 54, s: [15, 73], e: [17, 88], w: [4, 86], tx: 17, hx: 20, h: [8, 114], k: [48, 116], Lk: [11, 128] }, {}],
+fente_laterale: ['face', { ...DEB, e: [18, 64], w: [4, 62], tx: 0, hx: 0, k: [12, 116], f: [15, 141], Lk: [14, 116], Lf: [24, 141] }, { t: 50, s: [15, 69], e: [18, 84], w: [4, 82], tx: 20, hx: 22, h: [8, 110], k: [50, 115], f: [42, 141], Lk: [5, 126] }, { load: 'one' }],
+add_elastique: ['face', { ...HANCHES, k: [18, 114], f: [27, 137], Lk: [9, 116], Lf: [10, 141] }, { k: [5, 115], f: [-3, 137] }, { banc: 'M164 60 L164 146', tireP: [162, 137] }],
+serrer_genoux: ['dessus', { ...SOL, k: [9, 100], f: [10, 116] }, { h: [8, 79], k: [6, 104] }, {}],
+haussements_barre: ['face', { ...DEB, e: [20, 68], w: [19, 87] }, { s: [15, 43], e: [20, 62], w: [19, 81] }, { load: 'bar' }],
+haussements_elastique: ['face', V.haussements[1], V.haussements[2], { elas: true }],
+abaissements: ['face', { t: 27, s: [15, 44], e: [21, 61], w: [24, 78], h: [8, 84], k: [10, 107], f: [9, 125] }, { t: 20, s: [15, 42], h: [8, 78], k: [10, 101], f: [9, 119] }, { banc: PAF }],
+pompes_scap: ['dessus', V.avantbras_c[1], { s: [11, 43] }, {}],
+ange_sol: ['dessus', { ...SOL, t: 28, s: [15, 46], e: [25, 30], w: [28, 11], f: [8, 136] }, { e: [30, 60], w: [24, 78] }, {}],
+tractions_omoplates: ['dos', V.tractions[1], { t: 24, s: [14, 46], e: [22, 30], h: [8, 84], k: [10, 108], f: [9, 128] }, { banc: PF }],
+rowing_large: ['face', { ...V.rowing_barre[1], e: [26, 88], w: [31, 105] }, { e: [36, 71], w: [31, 88] }, { load: 'bar' }],
+tirage_poitrine: ['dos', { ...DEB, e: [13, 52], w: [8, 52] }, { e: [31, 64], w: [20, 60] }, {}],
+good_halteres: ['dos', { ...DEB, e: [21, 67], w: [5, 60] }, { t: 74, s: [15, 78], e: [20, 95], w: [5, 94], h: [9, 90], k: [10, 116] }, { load: 'one', derriere: true }],
+good_elastique: ['dos', V.good_morning[1], V.good_morning[2], { elas: true }],
+nageur: ['dessus', { ...SOL, t: 28, s: [15, 46], e: [18, 26], w: [19, 8], Le: [20, 30], Lw: [24, 15], f: [8, 136], Lk: [8, 106], Lf: [8, 129] }, { e: [20, 30], w: [24, 15], Le: [18, 26], Lw: [19, 8], f: [8, 129], Lf: [8, 136] }, {}],
+planche_inversee: ['dessus', { ...SOL, e: [21, 56], w: [23, 66], k: [7, 109], f: [7, 135] }, { h: [8, 79] }, { cache: true }],
+fente_croisee: ['face', { ...DEB, Lk: [9, 116], Lf: [10, 141] }, { t: 52, s: [15, 71], e: [21, 90], w: [23, 109], h: [7, 112], k: [15, 117], Lk: [-4, 132], Lf: [-26, 136] }, { load: 'db' }],
+borne: ['dos', { ...V.ext_hanche[1], Lk: [9, 138], Lf: [9, 140] }, { k: [31, 114], f: [35, 130] }, {}],
+abduction_debout: ['face', { ...HANCHES, tx: 0, Lk: [9, 116], Lf: [10, 141] }, { tx: -4, k: [22, 113], f: [35, 133] }, { elasF: true }],
+pas_lateral: V.pas_lateral,
+mollets_barre: ['dos', { ...DEB, e: [29, 64], w: [25, 47] }, { ...V.mollets_c[2], e: [29, 56], w: [25, 39] }, { load: 'bar' }],
+marche: ['face', { ...DEB, w: [21, 85], Le: [21, 67], Lw: [17, 58], Lk: [10, 100], Lf: [10, 117] }, { k: [10, 100], f: [10, 117], Lk: [9, 116], Lf: [10, 141], e: [21, 67], w: [17, 58], Le: [21, 68], Lw: [21, 85] }, {}],
+jack: ['face', { ...DEB }, { e: [30, 34], w: [22, 16], k: [18, 115], f: [27, 141] }, {}],
+cercles_bras: ['face', { ...DEB, e: [33, 45], w: [51, 39] }, { e: [34, 54], w: [52, 61] }, {}],
+rotation_buste: ['face', { ...DEB, e: [30, 60], w: [11, 60], mx: -15, tx: -4 }, { mx: 15, tx: 4 }, {}],
+balancier: ['face', { ...DEB, Le: [21, 68], Lw: [23, 87], e: [27, 58], w: [32, 62], k: [9, 112], f: [10, 131], Lk: [9, 116], Lf: [10, 141] }, { f: [10, 124] }, {}],
+talons_fesses: ['dos', { ...DEB, e: [22, 66], w: [16, 76], Lk: [9, 114], Lf: [10, 98] }, { f: [10, 98], Lf: [10, 141] }, {}],
+charniere: ['face', { ...DEB, e: [22, 66], w: [5, 58] }, { t: 74, s: [15, 78], e: [21, 94], w: [5, 92], h: [9, 90], k: [10, 116] }, {}],
+roul_epaules: ['face', V.haussements[1], V.haussements[2], {}],
+et_pecs: ['face', { ...DEB, e: [33, 52], w: [51, 50] }, { e: [34, 49], w: [52, 45] }, { banc: 'M44 20 L44 146 M156 20 L156 146' }],
+et_dorsaux: ['dessus', { t: 32, s: [15, 50], e: [17, 32], w: [16, 14], h: [10, 96], k: [16, 84], f: [10, 114] }, { t: 28, s: [15, 46], e: [17, 27], w: [16, 8] }, {}],
+et_triceps: ['dos', { ...DEB, e: [16, 30], w: [5, 46], Le: [17, 24], Lw: [-13, 24] }, { e: [11, 29], w: [3, 47], Lw: [-9, 24] }, {}],
+et_epaules: ['face', { ...DEB, e: [0, 58], w: [-18, 58], Le: [27, 64], Lw: [2, 62] }, { e: [-4, 56], w: [-22, 55], Lw: [6, 60] }, {}],
+et_biceps: ['dos', { ...DEB, e: [19, 67], w: [4, 82] }, { e: [20, 63], w: [4, 72] }, {}],
+et_quadris: ['dos', { ...DEB, e: [20, 68], w: [13, 88], k: [9, 114], f: [11, 96], Lk: [9, 116], Lf: [10, 141], Le: [25, 60], Lw: [28, 54] }, { f: [11, 91], w: [13, 84] }, {}],
+et_ischios: ['face', { ...DEB, t: 48, s: [15, 64], e: [19, 82], w: [12, 98] }, { t: 70, s: [15, 78], e: [19, 95], w: [11, 110], h: [9, 91] }, { cache: true }],
+et_fessiers: ['dessus', { ...SOL, e: [23, 60], w: [12, 72], k: [20, 88], f: [-6, 92], Lk: [9, 78], Lf: [9, 100] }, { k: [21, 80], f: [-6, 84], Lk: [9, 70], Lf: [9, 92] }, { cache: true }],
+et_mollets: ['dos', { ...DEB, e: [22, 58], w: [17, 48], Lk: [9, 112], Lf: [10, 133] }, { t: 33, s: [15, 51], e: [24, 61] }, {}],
+et_abdos: ['dessus', { ...SOL, t: 30, s: [15, 48], e: [20, 56], w: [18, 44], f: [8, 136] }, { t: 36, s: [15, 52] }, { cache: true }],
+et_adducteurs: ['face', { t: 72, s: [15, 91], e: [20, 111], w: [6, 130], h: [9, 131], k: [36, 122], f: [5, 139] }, { t: 76, s: [15, 94], k: [39, 135] }, {}],
+et_avantbras: ['face', { ...DEB, e: [12, 54], w: [3, 55] }, { e: [13, 53], w: [3, 52] }, {}],
+et_trapezes: ['face', { ...DEB, tt: 2, e: [30, 38], w: [16, 24], Le: [21, 68], Lw: [23, 87] }, { tt: 11, t: 33, e: [33, 40], w: [21, 28] }, {}],
+et_lombaires: ['dessus', { ...SOL, e: [24, 58], w: [13, 74], k: [10, 72], f: [9, 96] }, { e: [25, 56], w: [13, 68], k: [10, 62], f: [9, 86] }, { cache: true }],
+et_obliques: ['face', { ...DEB, tx: 3, Le: [14, 29], Lw: [3, 12] }, { tx: 17, s: [15, 53], t: 36, e: [20, 73], w: [21, 92], Le: [10, 33], Lw: [-6, 19] }, {}]
+});
+
 const RAD = Math.PI / 180, n1 = (v) => Math.round(v * 10) / 10;
 const chemin = (pts) => 'M' + pts.map((p) => n1(p[0]) + ' ' + n1(p[1])).join(' L');
 const mix = (a, b, f) => [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
@@ -222,15 +343,17 @@ function profil(m, k, t) {
   else if (P.A) arm = fk(P.A);
   else arm = membre(sh, P.R ? [sh[0] + P.R[0], sh[1] + P.R[1]] : P.B ? [h[0] + P.B[0], h[1] + P.B[1]] : P.H, 20, 19, m.bend || 1);
   const arm2 = m.spin ? fk([t * 34.4 + 180, t * 34.4 + 192]) : P.J2 ? js(P.J2) : arm;
-  const leg = membre(h, P.F, 27, 27, -1), leg2 = P.F2 ? membre(h, P.F2, 27, 27, -1) : leg, hand = arm[2], hd = at(h, 58, 1);
+  const leg = membre(h, P.F, 27, 27, -1), leg2 = P.F2 ? membre(h, P.F2, 27, 27, m.s2 || -1) : leg, hand = arm[2], hd = at(h, 58, 1);
   const pied = (l) => chemin([l[2], vers(l[2], 11, P.ft)]);
   const cote = (p, o, f) => { const n = Math.hypot(o[0] - p[0], o[1] - p[1]) || 1, x = (o[1] - p[1]) / n * f, y = -(o[0] - p[0]) / n * f; return [mix(p, o, 0.22), mix(p, o, 0.82)].map((c) => [c[0] + x, c[1] + y]); };
   const HL = {
     pec: () => [at(h, 27, 5), at(h, 37, 5)], abs: () => [at(h, 10, 6), at(h, 25, 6)], trap: () => [at(h, 32, -6), at(h, 44, -3)], lat: () => [at(h, 16, -5), at(h, 32, -5)],
     sh: () => [sh, mix(sh, arm[1], 0.25)], arm: () => [mix(arm[0], arm[1], 0.3), mix(arm[0], arm[1], 0.8)], fore: () => [mix(arm[1], arm[2], 0.15), mix(arm[1], arm[2], 0.7)],
+    post: () => [at(h, 39, -4), at(h, 32, -5)], mid: () => [at(h, 24, -6), at(h, 35, -6)], low: () => [at(h, 4, -6), at(h, 17, -6)], obl: () => [at(h, 8, 1), at(h, 24, 2)],
+    gmed: () => [at(h, 7, -2), at(h, -1, -1)], add: () => [mix(leg[0], leg[1], 0.25), mix(leg[0], leg[1], 0.85)],
     glu: () => [at(h, 3, -5), at(h, -4, -4)], thF: () => cote(leg[0], leg[1], 2.5), thB: () => cote(leg[0], leg[1], -2.5), calf: () => cote(leg[1], leg[2], -2)
   }[m.hl];
-  const dessus = ['sh', 'arm', 'fore'].includes(m.hl), or = HL ? trait(chemin(HL()), OR, { sh: 11, arm: 7, fore: 6.5, glu: 9, thF: 6, thB: 6, calf: 5.5 }[m.hl] || 7) : '';
+  const dessus = ['sh', 'arm', 'fore', 'post'].includes(m.hl), or = HL ? trait(chemin(HL()), OR, { sh: 11, arm: 7, fore: 6.5, glu: 9, gmed: 9, post: 8, thF: 6, thB: 6, add: 5, calf: 5.5 }[m.hl] || 7) : '';
   const r = { db: 8.5, disc: 10, plate: 15 }[m.load];
   return (m.noFloor ? '' : '<rect x="-400" y="146" width="1000" height="60" fill="#B4CACC"/>') + FIL
     + (m.bench || []).map((b) => `<path d="M${b[0]} ${b[1]} L${b[2]} ${b[3]}" stroke="${BOIS}" stroke-width="${b[4]}"/>`).join('')
@@ -243,29 +366,40 @@ function profil(m, k, t) {
     + (m.water ? '<rect x="-400" y="98" width="1000" height="160" fill="#1A6A8F" fill-opacity=".88"/>' : '');
 }
 
+const m3 = (a, b, f) => [...mix(a, b, f), (a[2] || 0) + ((b[2] || 0) - (a[2] || 0)) * f];
+// vue de face, de dos ou de dessus ; tx, hx, tt décalent épaules, bassin et tête ; Le, Lw, Lk, Lf placent le côté gauche
 function devant(V, hl, k) {
-  const P = interpole(V[1], V[2], k), o = V[3], mx = P.mx || 0;
+  const P = interpole(V[1], V[2], k), o = V[3], mx = P.mx || 0, tx = P.tx || 0, hx = P.hx || 0;
   const ligne = (pts, s) => 'M' + pts.map((c) => n1(100 + s * c[0] + (c[2] || 0)) + ' ' + n1(c[1])).join(' L'), deux = (pts) => ligne(pts, 1) + ' ' + ligne(pts, -1);
-  const tr = (t, f) => { const c = mix(P.s, P.h, t); return [c[0] * f, c[1]]; }, lk = P.Lk || P.k, lf = P.Lf || P.f, w = [P.w[0], P.w[1], mx], e = [P.e[0], P.e[1], mx * 0.5], y = P.w[1] + (o.dy || 0);
+  const S = [...P.s, tx], H = [...P.h, hx], tr = (t, f) => { const c = m3(S, H, t); return [c[0] * f, c[1], c[2]]; };
+  const cote = (e, w, k, f) => ({ e: [...e, mx * 0.5 + tx], w: [...w, mx + tx], k, f }), D = cote(P.e, P.w, P.k, P.f), G = cote(P.Le || P.e, P.Lw || P.w, P.Lk || P.k, P.Lf || P.f);
+  const chaque = (fn) => ligne(fn(D), 1) + ' ' + ligne(fn(G), -1), y = P.w[1] + (o.dy || 0);
   const HL = {
     pec: () => [tr(0.2, 0.35), tr(0.2, 0.8)], abs: () => [tr(0.45, 0.2), tr(0.85, 0.3)], trap: () => [tr(-0.08, 0.3), tr(0, 0.8)], lat: () => [tr(0.3, 0.75), tr(0.65, 0.65)],
-    sh: () => [P.s, mix(P.s, P.e, 0.25)], arm: () => [mix(P.s, P.e, 0.3), mix(P.s, P.e, 0.8)], fore: () => [mix(P.e, P.w, 0.15), mix(P.e, P.w, 0.7)],
-    glu: () => [tr(0.95, 0.8), tr(1, 0.9)], thF: () => [mix(P.h, P.k, 0.35), mix(P.h, P.k, 0.8)], thB: () => [mix(P.h, P.k, 0.35), mix(P.h, P.k, 0.8)], calf: () => [mix(P.k, P.f, 0.2), mix(P.k, P.f, 0.55)]
-  }[o.cache ? '' : hl], br = ['sh', 'arm', 'fore'].includes(hl), or = HL ? trait(deux(HL()), OR, { abs: 7, trap: 6, lat: 7, glu: 8, calf: 6 }[hl] || 6.5) : '';
+    post: (c) => [S, m3(S, c.e, 0.2)], mid: () => [tr(0.12, 0.3), tr(0.42, 0.3)], low: () => [tr(0.68, 0.35), tr(0.95, 0.4)], obl: () => [tr(0.45, 0.8), tr(0.85, 0.95)],
+    gmed: () => [tr(0.88, 1.2), tr(1.02, 1.4)], add: (c) => { const p = m3(H, c.k, 0.3), q = m3(H, c.k, 0.85); return [[p[0] - 2.5, p[1], p[2]], [q[0] - 2.5, q[1], q[2]]]; },
+    sh: (c) => [S, m3(S, c.e, 0.25)], arm: (c) => [m3(S, c.e, 0.3), m3(S, c.e, 0.8)], fore: (c) => [m3(c.e, c.w, 0.15), m3(c.e, c.w, 0.7)],
+    glu: () => [tr(0.95, 0.8), tr(1, 0.9)], thF: (c) => [m3(H, c.k, 0.35), m3(H, c.k, 0.8)], thB: (c) => [m3(H, c.k, 0.35), m3(H, c.k, 0.8)], calf: (c) => [m3(c.k, c.f, 0.2), m3(c.k, c.f, 0.55)]
+  }[o.cache ? '' : hl], br = ['sh', 'arm', 'fore', 'post'].includes(hl), or = HL ? trait(chaque(HL), OR, { abs: 7, trap: 6, lat: 7, glu: 8, gmed: 7, calf: 6, add: 5, post: 9 }[hl] || 6.5) : '';
   let fer = '';
   const barre = (d, f) => trait(d, FONTE, 3.5) + trait(f, FONTE, 7);
   if (o.load === 'bar') fer = barre('M36 ' + n1(y) + ' L164 ' + n1(y), deux([[56, y - 11], [56, y + 11]]));
-  if (o.load === 'db') fer = barre(deux([[P.w[0] - 6, y], [P.w[0] + 6, y]]), deux([[P.w[0] - 7, y - 3], [P.w[0] - 7, y + 3]]) + ' ' + deux([[P.w[0] + 7, y - 3], [P.w[0] + 7, y + 3]]));
+  const dbs = (x) => [[[x - 6, y, tx], [x + 6, y, tx]], [[x - 7, y - 3, tx], [x - 7, y + 3, tx]], [[x + 7, y - 3, tx], [x + 7, y + 3, tx]]];
+  if (o.load === 'db') { const [t, a, b] = dbs(P.w[0]).map(deux); fer = barre(t, a + ' ' + b); }
+  if (o.load === 'seul') { const [t, a, b] = dbs(P.w[0]).map((l) => ligne(l, 1)); fer = barre(t, a + ' ' + b); }
   if (o.load === 'marteau') fer = barre(deux([[P.w[0], y - 7], [P.w[0], y + 7]]), deux([[P.w[0] - 3, y - 8], [P.w[0] + 3, y - 8]]) + ' ' + deux([[P.w[0] - 3, y + 8], [P.w[0] + 3, y + 8]]));
-  if (o.load === 'one') { const x = 100 + mx; fer = trait(`M${n1(x - 3)} ${n1(y - 5)} L${n1(x + 3)} ${n1(y - 5)} L${n1(x + 3)} ${n1(y + 5)} L${n1(x - 3)} ${n1(y + 5)} Z`, FONTE, 7); }
-  const elas = o.elas ? deux([P.f, P.w]) : o.elasM ? ligne([[-P.w[0], P.w[1]], P.w], 1) : o.elasK ? ligne([[-P.k[0], P.k[1]], P.k], 1) : '';
+  if (o.load === 'one') { const x = 100 + mx + tx; fer = trait(`M${n1(x - 3)} ${n1(y - 5)} L${n1(x + 3)} ${n1(y - 5)} L${n1(x + 3)} ${n1(y + 5)} L${n1(x - 3)} ${n1(y + 5)} Z`, FONTE, 7); }
+  const elas = o.tire ? `M${o.tire.join(' ')} L${n1(100 + mx + tx)} ${n1(P.w[1])}` : o.tireP ? `M${o.tireP.join(' ')} L${n1(100 + P.f[0])} ${n1(P.f[1])}` : o.elasF ? `M${n1(100 - G.f[0])} ${n1(G.f[1] - 4)} L${n1(100 + D.f[0])} ${n1(D.f[1] - 4)}` : o.elas ? chaque((c) => [c.f, c.w]) : o.elasM ? ligne([[-P.w[0], P.w[1]], P.w], 1) : o.elasK ? ligne([[-P.k[0], P.k[1]], P.k], 1) : '';
   return (V[0] === 'dessus' ? '<rect x="58" y="2" width="84" height="144" rx="8" fill="#B4CACC"/>' : '<rect x="-400" y="146" width="1000" height="60" fill="#B4CACC"/>') + FIL
-    + (o.banc ? trait(o.banc, BOIS, o.banc === PF || o.banc === PAF ? 5 : 8) : '') + (o.ancre ? trait(deux([o.ancre, P.w]), ELAS, 3) : '') + (o.derriere ? fer : '') + trait(ligne([P.h, P.k, P.f], 1) + ' ' + ligne([P.h, lk, lf], -1), CORPS, 11.5)
-    + trait(`M${n1(96 + P.s[0])} ${n1(P.s[1])} L${n1(99 + P.h[0])} ${n1(P.h[1])} L${n1(101 - P.h[0])} ${n1(P.h[1])} L${n1(104 - P.s[0])} ${n1(P.s[1])} Z`, CORPS, 10, ` fill="${CORPS}"`)
-    + (br ? '' : or) + '</g>' + `<circle cx="100" cy="${n1(P.t)}" r="10.5" fill="${CORPS}" stroke="#DCE8E6" stroke-width="1.5"/>` + FIL
-    + (elas ? trait(elas, ELAS, 3) : '') + trait(deux([P.s, e, w]), BRAS, 9) + (br ? or : '') + (o.derriere ? '' : fer) + '</g>';
+    + (o.banc ? trait(o.banc, BOIS, o.banc === PF || o.banc === PAF ? 5 : 8) : '') + (o.ancre ? trait(deux([o.ancre, P.w]), ELAS, 3) : '') + (o.derriere ? fer : '') + trait(chaque((c) => [H, c.k, c.f]), CORPS, 11.5)
+    + trait(`M${n1(96 + tx + P.s[0])} ${n1(P.s[1])} L${n1(99 + hx + P.h[0])} ${n1(P.h[1])} L${n1(101 + hx - P.h[0])} ${n1(P.h[1])} L${n1(104 + tx - P.s[0])} ${n1(P.s[1])} Z`, CORPS, 10, ` fill="${CORPS}"`)
+    + (br ? '' : or) + '</g>' + `<circle cx="${n1(100 + tx + (tx - hx) * 0.4 + (P.tt || 0))}" cy="${n1(P.t)}" r="10.5" fill="${CORPS}" stroke="#DCE8E6" stroke-width="1.5"/>` + FIL
+    + (elas ? trait(elas, ELAS, 3) : '') + trait(chaque((c) => [S, c.e, c.w]), BRAS, 9) + (br ? or : '') + (o.derriere ? '' : fer) + '</g>';
 }
 
+// nom de la vue principale, et vue la plus parlante quand on n'en montre qu'une
+export const nomProfil = (id) => MOVES[id].nom1 || (id === 'gainage_lateral' ? 'De face' : 'De profil');
+export const meilleure = (id) => MOVES[id].mieux ? 'autre' : 'profil';
 export const aAutreVue = (id) => !!VUES[id];
 export function dessin(id, vue, t) {
   const m = MOVES[id], x = t * (m.speed || 1) * 2.3, k = (1 - Math.cos(x)) / 2;

@@ -1,6 +1,7 @@
-import { EXOS, MUSCLES, FACE, DOS, MATERIEL, PROGRAMMES, NATATION, distance } from './donnees.js';
-import { dessin, aAutreVue, VUES, NOMVUE } from './bonhomme.js';
+import { EXOS, MUSCLES, FACE, DOS, MATERIEL, PROGRAMMES, NATATION, GROUPES, DOUX, distance } from './donnees.js';
+import { dessin, aAutreVue, nomProfil, meilleure, VUES, NOMVUE } from './bonhomme.js';
 import * as L from './logique.js';
+import { courbe, colonnes, court, nb } from './graphes.js';
 
 const CLE = 'muscu.v1', $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
@@ -13,7 +14,8 @@ let lu = null;
 try { lu = JSON.parse(localStorage.getItem(CLE)); } catch { /* sauvegarde illisible : on repart à neuf */ }
 let S = L.nettoyer(lu || { histo: [] }) || L.nettoyer({ histo: [] });
 let C = lu?.encours?.exos?.length && lu.encours.exos.every((x) => EXOS[x.id]) ? lu.encours : null; // séance en cours
-let U = { page: 'accueil', cote: 'face', muscle: 'pecs', mode: 'tous' }, prevu = null, sons = null, veille = null;
+if (C?.doux && !C.doux.ids?.every((id) => DOUX[id])) { if (C.fini) C = null; else { C.doux = null; C.phase = 'pret'; } }
+let U = { page: 'accueil', cote: 'face', muscle: 'pecs', muscles: ['pecs'], mode: 'tous', sous: 'histo', mois: 0 }, prevu = null, sons = null, veille = null;
 function garder() {
   try { localStorage.setItem(CLE, JSON.stringify({ ...S, encours: C })); } catch { toast('Mémoire pleine : exporte ta sauvegarde.'); }
 }
@@ -34,11 +36,11 @@ function boucle(now) {
   temps += dt;
   document.querySelectorAll('.bon[data-vif]').forEach((b) => { b.innerHTML = cadre(b.dataset.ex, b.dataset.vue, temps); });
 }
-const bon = (id, h, { vue = 'profil', vif = true, bouton = false } = {}) => {
+const bon = (id, h, { vue = meilleure(id), vif = true, bouton = false } = {}) => {
   const attrs = `class="bon" style="height:${h}px" data-ex="${id}" data-vue="${vue}"${vif ? ' data-vif' : ''}`;
   return bouton ? `<button type="button" ${attrs} data-a="animer" aria-label="Lancer ou arrêter l'animation">${cadre(id, vue, vif ? temps : 0.6)}</button>` : `<div ${attrs}>${cadre(id, vue, vif ? temps : 0.6)}</div>`;
 };
-const deuxVues = (id, h) => `<div class="vues"><div class="vue">${id === 'gainage_lateral' ? 'De face' : 'De profil'}${bon(id, h, { bouton: true })}</div>${aAutreVue(id) ? `<div class="vue">${NOMVUE[VUES[id][0]]}${bon(id, h, { vue: 'autre', bouton: true })}</div>` : ''}</div>`;
+const deuxVues = (id, h) => `<div class="vues"><div class="vue">${nomProfil(id)}${bon(id, h, { vue: 'profil', bouton: true })}</div>${aAutreVue(id) ? `<div class="vue">${NOMVUE[VUES[id][0]]}${bon(id, h, { vue: 'autre', bouton: true })}</div>` : ''}</div>`;
 
 // --- silhouette
 const O = (x, y, rx, ry) => `<ellipse cx="${80 - x}" cy="${y}" rx="${rx}" ry="${ry}"/><ellipse cx="${80 + x}" cy="${y}" rx="${rx}" ry="${ry}"/>`;
@@ -48,12 +50,14 @@ const FORMES = {
   abdos: '<rect x="65" y="95" width="30" height="16" rx="5"/><rect x="65" y="112" width="30" height="16" rx="5"/><rect x="66" y="129" width="28" height="20" rx="6"/>',
   quadris: '<path d="M57 156L78 164L76 222Q66 232 60 220Z"/><path d="M103 156L82 164L84 222Q94 232 100 220Z"/>',
   ischios: '<rect x="58" y="172" width="20" height="56" rx="9"/><rect x="82" y="172" width="20" height="56" rx="9"/>',
-  dorsaux: '<path d="M55 68L79 98V136L60 128Z"/><path d="M105 68L81 98V136L100 128Z"/>', trapezes: '<path d="M80 44L106 60L80 98L54 60Z"/>'
+  dorsaux: '<path d="M55 68L79 98V136L60 128Z"/><path d="M105 68L81 98V136L100 128Z"/>', trapezes: '<path d="M80 44L106 60L80 74L54 60Z"/>',
+  hautdos: '<path d="M62 67L79 77V104L66 92Z"/><path d="M98 67L81 77V104L94 92Z"/>', lombaires: O(8, 130, 6, 15), arriere: O(35, 67, 9, 10), moyenfess: O(23, 147, 7, 9),
+  obliques: '<path d="M55 92L63 97V146L58 150L56 110Z"/><path d="M105 92L97 97V146L102 150L104 110Z"/>', adducteurs: '<path d="M78 166L79 206L73 190Z"/><path d="M82 166L81 206L87 190Z"/>'
 };
 function corps(liste, prim, sec = [], clic = false) {
-  const fixe = liste === FACE ? ['mollets'] : ['epaules', 'avantbras'], ordre = liste === DOS ? ['dorsaux', 'trapezes', 'triceps', 'ischios', 'fessiers', 'mollets'] : liste;
+  const fixe = liste === FACE ? ['mollets'] : ['epaules', 'avantbras'], ordre = liste === DOS ? ['dorsaux', 'hautdos', 'trapezes', 'lombaires', 'arriere', 'triceps', 'ischios', 'moyenfess', 'fessiers', 'mollets'] : liste, prims = [].concat(prim);
   const g = (m, c, a = '') => `<g fill="${c}"${a}>${FORMES[m]}</g>`;
-  return `<svg viewBox="16 0 128 300" aria-hidden="true"><g fill="#2E6377"><ellipse cx="80" cy="24" rx="15" ry="19"/><rect x="72" y="38" width="16" height="16"/><path d="M50 56Q80 48 110 56L104 110L102 152Q80 168 58 152L56 110Z"/>${O(54, 168, 6, 6)}${O(15, 292, 11, 6)}</g><g stroke="#0F3443" stroke-width="1.5">${fixe.map((m) => g(m, sec.includes(m) ? '#8FD0E8' : '#2E6377')).join('')}${ordre.map((m) => g(m, m === prim ? '#FFD23F' : sec.includes(m) ? '#8FD0E8' : '#5F93A6', clic ? ` data-a="muscle" data-v="${m}"` : '')).join('')}</g></svg>`;
+  return `<svg viewBox="16 0 128 300" aria-hidden="true"><g fill="#2E6377"><ellipse cx="80" cy="24" rx="15" ry="19"/><rect x="72" y="38" width="16" height="16"/><path d="M50 56Q80 48 110 56L104 110L102 152Q80 168 58 152L56 110Z"/>${O(54, 168, 6, 6)}${O(15, 292, 11, 6)}</g><g stroke="#0F3443" stroke-width="1.5">${fixe.map((m) => g(m, sec.includes(m) ? '#8FD0E8' : '#2E6377')).join('')}${ordre.map((m) => g(m, prims.includes(m) ? '#FFD23F' : sec.includes(m) ? '#8FD0E8' : '#5F93A6', clic ? ` data-a="basculer" data-v="${m}"` : '')).join('')}</g></svg>`;
 }
 
 // --- petits morceaux d'interface
@@ -61,6 +65,9 @@ const choix = (a, items, val) => `<div class="choix">${items.map(([v, t]) => `<b
 const dose = (x) => { const e = EXOS[x.id]; return `${x.series} × ${x.but}${e.temps ? ' s' : ''}${e.cote ? ' par côté' : ''}`; };
 const poids = (e, kg) => e.bande && kg ? `élastique ${kg} kg` : !e.charge || !kg ? '' : e.charge === 'paire' ? `2 × ${kg} kg` : `${kg} kg`;
 const avec = (e, kg) => (e.bande ? ' avec ' : ' à ') + poids(e, kg);
+const ou = (l) => l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' et ' + l.at(-1);
+const nomSeance = (l) => GROUPES.find(([, g]) => g.length === l.length && g.every((m) => l.includes(m)))?.[0] || 'Séance ' + ou(l.map((m) => MUSCLES[m].toLowerCase()));
+const resultat = (x) => { const e = EXOS[x.id], kg = x.sets.at(-1).kg; return `${x.sets.map((s) => s.v).join(', ')} ${e.temps ? 's' : 'reps'}${poids(e, kg) ? avec(e, kg) : ''}`; };
 const genre = (e) => e.charge ? 'Avec poids' : e.bande ? 'Avec élastique' : 'Sans poids';
 const noms = (l) => l.map((m) => MUSCLES[m].toLowerCase()).join(', ');
 const ligne = (e, sous, fin = '') => `<li><button type="button" class="nu" data-a="fiche" data-v="${e.id}"><span class="scene">${bon(e.id, 66, { vif: false })}</span><span class="txt"><b>${e.nom}</b><span class="doux">${sous}</span></span></button>${fin}</li>`;
@@ -72,20 +79,22 @@ const fini = () => S.prog.fait >= programme().series.length * 3;
 const VUE = {
   accueil() {
     const p = programme(), sem = L.cetteSemaine(S.histo, 'muscu'), ok = fini(), s = ok ? null : duJour(), nat = NATATION[S.natation % NATATION.length];
-    const tous = (U.cote === 'face' ? FACE : DOS), c = L.seanceMuscle(U.muscle, 'tous', R()).exos.map((x) => EXOS[x.id]).filter((e) => e.muscle === U.muscle);
+    const tous = (U.cote === 'face' ? FACE : DOS), dernierM = U.muscles.at(-1), c = Object.values(EXOS).filter((e) => e.muscle === dernierM && L.disponible(e, S.reglages.materiel) && !(e.dur && S.reglages.niveau === 'debutant'));
     const avec = c.find((e) => e.charge), sans = c.find((e) => !e.charge), paire = [avec, sans].filter(Boolean);
     const vedette = s?.exos[Math.floor(Date.now() / 864e5) % s.exos.length]?.id;
     return `<div class="pile large"><section class="pile">
       <div class="scene haut">${vedette ? `<div class="barre"><span>${EXOS[vedette].nom}</span></div>${deuxVues(vedette, 178)}` : `<div class="barre"></div>${bon('bravo', 190)}`}</div>
-      ${C ? `<h1>${esc(C.titre)}</h1><p class="doux">Séance commencée, exercice ${C.i + 1} sur ${C.exos.length}</p><button type="button" class="btn" data-a="reprendre">Reprendre la séance</button><button type="button" class="lien" data-a="abandon">Abandonner cette séance</button>`
+      ${C ? `<h1>${esc(C.titre)}</h1><p class="doux">${C.fini ? 'Séance enregistrée, il reste les étirements.' : C.doux ? 'Échauffement en cours' : `Séance commencée, exercice ${C.i + 1} sur ${C.exos.length}`}</p><button type="button" class="btn" data-a="reprendre">${C.fini ? 'Reprendre les étirements' : 'Reprendre la séance'}</button><button type="button" class="lien" data-a="abandon">${C.fini ? 'Passer les étirements' : 'Abandonner cette séance'}</button>`
         : ok ? `<h1>Programme terminé</h1><p class="doux">${p.series.length} semaines de « ${p.nom} » : bravo !</p><button type="button" class="btn" data-a="page" data-v="programmes">Choisir la suite</button>`
         : s.exos.length ? `<h1>${s.titre}</h1><p class="doux">${s.exos.length} exercices, environ ${L.duree(s.exos)} minutes. ${sem ? `Déjà ${sem} séance${sem > 1 ? 's' : ''} cette semaine.` : 'Première séance de la semaine.'}</p><button type="button" class="btn" data-a="voirjour">Commencer</button>`
-        : `<h1>${s.titre}</h1><p class="doux">Aucun exercice ne correspond à ton matériel.</p><button type="button" class="btn" data-a="page" data-v="suivi">Modifier mon matériel</button>`}
+        : `<h1>${s.titre}</h1><p class="doux">Aucun exercice ne correspond à ton matériel.</p><button type="button" class="btn" data-a="sous" data-v="reglages">Modifier mon matériel</button>`}
     </section>
-    <section class="pile"><div class="rang"><h2>Choisir un muscle</h2>${choix('cote', [['face', 'Face'], ['dos', 'Dos']], U.cote)}</div>
-      <div class="corps">${corps(tous, U.muscle, [], true)}<div class="muscles">${tous.map((m) => `<button type="button" data-a="muscle" data-v="${m}" aria-pressed="${m === U.muscle}">${MUSCLES[m]}</button>`).join('')}</div></div>
-      <div class="duo">${paire.map((e) => `<button type="button" class="tuile" data-a="fiche" data-v="${e.id}"><div class="scene carte">${bon(e.id, 136)}</div><b>${e.nom}</b><span class="doux">${genre(e)}</span></button>`).join('')}</div>
-      <button type="button" class="btn contour" data-a="creer">Créer une séance ${MUSCLES[U.muscle].toLowerCase()}</button></section>
+    <section class="pile"><div class="rang"><h2>Choisir mes muscles</h2>${choix('cote', [['face', 'Face'], ['dos', 'Dos']], U.cote)}</div>
+      <p class="doux">De 1 à 4 muscles, devant et derrière.</p>
+      <div class="corps">${corps(tous, U.muscles, [], true)}<div class="muscles">${tous.map((m) => `<button type="button" data-a="basculer" data-v="${m}" aria-pressed="${U.muscles.includes(m)}">${MUSCLES[m]}</button>`).join('')}</div></div>
+      <div class="puces">${GROUPES.map(([n, g], i) => `<button type="button" data-a="groupe" data-v="${i}" aria-pressed="${g.length === U.muscles.length && g.every((m) => U.muscles.includes(m))}">${n}</button>`).join('')}</div>
+      ${paire.length ? `<div class="duo">${paire.map((e) => `<button type="button" class="tuile" data-a="fiche" data-v="${e.id}"><div class="scene carte">${bon(e.id, 136)}</div><b>${e.nom}</b><span class="doux">${genre(e)}</span></button>`).join('')}</div>` : ''}
+      ${U.muscles.length ? `<button type="button" class="btn contour" data-a="creer">Créer : ${nomSeance(U.muscles).toLowerCase()}</button>` : '<p class="doux">Touche au moins un muscle pour créer une séance.</p>'}</section>
     <button type="button" class="piscine" data-a="page" data-v="natation">${bon('crawl', 210)}<span class="leg"><h2>Natation, séance ${S.natation % NATATION.length + 1} sur ${NATATION.length}</h2>${distance(nat)} m, environ ${nat.minutes} minutes</span></button></div>`;
   },
 
@@ -104,28 +113,32 @@ const VUE = {
     return `<div class="pile"><h1>Exercices</h1><div class="puces">${Object.entries(MUSCLES).map(([m, t]) => `<button type="button" data-a="muscle" data-v="${m}" aria-pressed="${m === U.muscle}">${t}</button>`).join('')}</div>
       ${choix('mode', [['tous', 'Tous'], ['poids', 'Avec poids'], ['corps', 'Sans poids']], U.mode)}
       ${l.length ? `<ul class="liste">${l.map((e) => ligne(e, L.disponible(e, S.reglages.materiel) ? genre(e) : 'Matériel manquant')).join('')}</ul>` : '<p class="doux">Aucun exercice dans cette catégorie.</p>'}
-      <button type="button" class="btn contour" data-a="creer">Créer une séance ${MUSCLES[U.muscle].toLowerCase()}</button></div>`;
+      <button type="button" class="btn contour" data-a="creer" data-v="un">Créer une séance ${MUSCLES[U.muscle].toLowerCase()}</button></div>`;
   },
 
   fiche() {
-    const e = EXOS[U.fiche], d = L.dernier(e.id, S.histo), dos = DOS.includes(e.muscle);
+    const e = EXOS[U.fiche], d = L.dernier(e.id, S.histo), pts = L.progression(e.id, S.histo), dos = DOS.includes(e.muscle);
     return `<div class="pile"><div class="scene haut"><div class="barre"><button type="button" data-a="retour">Retour</button></div>${deuxVues(e.id, 190)}</div>
       <h1>${e.nom}</h1><div class="rang"><div class="pile" style="gap:6px"><span class="leg-m">${MUSCLES[e.muscle]}</span>${e.second.length ? `<span class="leg-m b">${maj(noms(e.second))}</span>` : ''}
       <p class="doux">${e.materiel.length ? e.materiel.map((m) => MATERIEL[m]).join(', ') : 'Aucun matériel'}</p></div><div style="width:92px;flex:none">${corps(dos ? DOS : FACE, e.muscle, e.second)}</div></div>
       <section class="pile" style="gap:6px"><h2>Bien faire le mouvement</h2><ol class="pas">${e.consignes.map((c) => `<li>${c}</li>`).join('')}</ol></section>
       <p>${e.min} à ${e.max} ${e.temps ? 'secondes' : 'répétitions'}${e.cote ? ' par côté' : ''}, ${e.repos} s de repos.</p>
-      ${d ? `<p class="doux">La dernière fois, ${jour(d.date)} : ${d.sets.map((s) => s.v).join(', ')} ${e.temps ? 's' : 'reps'}${poids(e, d.sets.at(-1).kg) ? avec(e, d.sets.at(-1).kg) : ''}.</p>` : ''}
+      ${d ? `<p class="doux">La dernière fois, ${jour(d.date)} : ${resultat(d)}.</p>` : ''}
+      <section class="bloc pile"><h2>Ma progression</h2>${pts.length ? courbe('fiche', pts, { u: L.unite(e), but: S.buts[e.id], choisi: point('fiche'), titre: `Meilleure série de ${e.nom} par séance` }) : '<p class="doux">La courbe apparaîtra après ta première séance avec cet exercice.</p>'}
+        ${S.buts[e.id] ? barreBut(e.id, pts) : ''}<label class="champ">Mon but (${e.charge ? e.charge === 'paire' ? 'kg par haltère' : 'kg' : e.temps ? 'secondes' : 'répétitions'})<input type="text" id="but" inputmode="decimal" value="${S.buts[e.id] ? nb(S.buts[e.id]) : ''}" placeholder="${e.charge ? e.kg * 2 : e.max}"></label><button type="button" class="btn contour" data-a="viser" data-v="${e.id}">Enregistrer mon but</button></section>
       <button type="button" class="btn calme" data-a="animer">${bouge() ? 'Arrêter l\'animation' : 'Lancer l\'animation'}</button></div>`;
   },
 
   prevue() {
-    const s = prevu, r = S.reglages;
+    const s = prevu, r = S.reglages, idsP = s.exos.map((x) => x.id);
     return `<div class="pile"><button type="button" class="lien" data-a="retour">Retour</button><h1>${esc(s.titre)}</h1>
-      ${s.exos.length ? `<p class="doux">Environ ${L.duree(s.exos)} minutes, ${s.exos.length} exercice${s.exos.length > 1 ? 's' : ''}</p>` : ''}
-      ${s.muscle ? choix('modeseance', [['tous', 'Les deux'], ['poids', 'Avec poids'], ['corps', 'Sans poids']], U.mode) : ''}
+      ${s.exos.length ? `<p class="doux">${s.exos.length} exercice${s.exos.length > 1 ? 's' : ''}, environ ${L.duree(s.exos)} minutes${r.echauf || r.etire ? `, plus ${(r.echauf ? L.dureeDoux(L.echauffement(idsP)) : 0) + (r.etire ? L.dureeDoux(L.etirements(idsP)) : 0)} minutes d'${ou([r.echauf && 'échauffement', r.etire && 'étirements'].filter(Boolean))}` : ''}</p>` : ''}
+      ${s.muscles ? choix('modeseance', [['tous', 'Les deux'], ['poids', 'Avec poids'], ['corps', 'Sans poids']], U.mode) : ''}
       ${choix('minutes', [20, 30, 40, 50].map((m) => [m, m + ' min']), r.minutes)}
+      <div class="puces"><button type="button" data-a="option" data-v="echauf" aria-pressed="${r.echauf}">Échauffement</button><button type="button" data-a="option" data-v="etire" aria-pressed="${r.etire}">Étirements</button></div>
+      ${s.absents?.length && s.exos.length ? `<p class="doux">Rien pour ${ou(s.absents.map((m) => MUSCLES[m].toLowerCase()))} : augmente la durée ou choisis « Les deux ».</p>` : ''}
       ${s.exos.length ? `<ul class="liste">${s.exos.map((x, i) => { const e = EXOS[x.id], o = L.objectif(x.id, S.histo, r.total); return ligne(e, `${dose(x)}${poids(e, o.kg) ? ', ' + poids(e, o.kg) : ''}`, `<button type="button" class="lien" data-a="changer" data-v="${i}" aria-label="Changer ${e.nom}">Changer</button>`); }).join('')}</ul>
-      ${C ? '<p class="doux">Une séance est déjà commencée : elle sera remplacée.</p>' : ''}<button type="button" class="btn" data-a="demarrer">C'est parti</button>` : '<p>Aucun exercice ne correspond. Essaie « Les deux » ou ajoute du matériel dans Suivi.</p>'}</div>`;
+      ${C ? '<p class="doux">Une séance est déjà commencée : elle sera remplacée.</p>' : ''}<button type="button" class="btn" data-a="demarrer">C'est parti</button>` : '<p>Aucun exercice ne correspond. Essaie « Les deux » ou ajoute du matériel dans Suivi, Réglages.</p>'}</div>`;
   },
 
   changer() {
@@ -135,7 +148,18 @@ const VUE = {
       ${prevu.exos.length > 1 ? '<button type="button" class="btn calme" data-a="retirer">Retirer de cette séance</button>' : ''}</div>`;
   },
 
+  doux() {
+    const d = C.doux, e = DOUX[d.ids[d.i]], suite = DOUX[d.ids[d.i + 1]], ech = d.type === 'echauf', deux = e.cote && !d.prep;
+    return `<div class="scene haut"><div class="barre"><button type="button" data-a="quitter">Quitter</button><span>${ech ? 'Échauffement' : 'Étirements'}, ${d.i + 1} sur ${d.ids.length}</span></div>${deuxVues(e.id, 170)}</div>
+      <div style="padding-top:16px"><h2>${e.nom}</h2><p style="margin-top:6px">${e.texte}</p></div>
+      <div class="compte"><div class="gros" id="chrono" style="color:${d.prep ? 'var(--ciel)' : 'inherit'}">${mmss(reste())}</div><div style="font-size:20px;font-weight:600">${C.pause ? 'En pause' : d.prep ? 'Prépare-toi' : deux ? (d.mi ? 'Change de côté' : 'Premier côté') : ech ? 'En douceur' : 'Respire, sans forcer'}</div></div>
+      <div class="pile"><p class="doux">${suite ? `Ensuite : ${suite.nom.toLowerCase()}` : ech ? 'Ensuite : ta séance. Fais ta première série avec un poids léger.' : 'Dernier étirement'}</p>
+      <button type="button" class="btn${d.prep && !C.pause ? ' bleu' : ''}" data-a="${C.pause ? 'pause' : 'douxsuite'}">${C.pause ? 'Reprendre' : d.prep ? 'Commencer maintenant' : suite ? 'Mouvement suivant' : ech ? 'Commencer la séance' : 'Terminer'}</button>
+      <div class="duo">${C.pause ? '<span></span>' : '<button type="button" class="btn calme" data-a="pause">Pause</button>'}<button type="button" class="btn calme" data-a="douxfin">${ech ? 'Passer l\'échauffement' : 'Passer les étirements'}</button></div></div>`;
+  },
+
   seance() {
+    if (C.doux) return VUE.doux();
     const x = C.exos[C.i], e = EXOS[x.id], repos = C.phase === 'repos', effort = C.phase === 'effort', der = L.dernier(e.id, S.histo), faits = C.log[C.i].length;
     const actif = repos || effort, conseil = L.objectif(e.id, S.histo, S.reglages.total).conseil;
     const reglage = (nom, a, v, u, n) => `<div><div class="val">${v}</div><div>${u}</div><div class="pm"><button type="button" class="rond" data-a="${a}" data-v="-1" aria-label="Moins de ${n}">−</button><button type="button" class="rond" data-a="${a}" data-v="1" aria-label="Plus de ${n}">+</button></div></div>`;
@@ -151,7 +175,7 @@ const VUE = {
 
   bilan() {
     const h = S.histo.at(-1);
-    return `<div class="pile"><div class="scene haut"><div class="barre"></div>${bon('bravo', 210)}</div><h1>Séance terminée</h1><p class="doux">${esc(h.titre)}, ${h.minutes} minute${h.minutes > 1 ? 's' : ''}</p><ul class="liste">${h.exos.map((x) => { const e = EXOS[x.id]; return ligne(e, `${x.sets.map((s) => s.v).join(', ')} ${e.temps ? 's' : 'reps'}${poids(e, x.sets.at(-1).kg) ? avec(e, x.sets.at(-1).kg) : ''}`); }).join('')}</ul><button type="button" class="btn" data-a="page" data-v="accueil">Retour à l'accueil</button></div>`;
+    return `<div class="pile"><div class="scene haut"><div class="barre"></div>${bon('bravo', 210)}</div><h1>Séance terminée</h1><p class="doux">${esc(h.titre)}, ${h.minutes} minute${h.minutes > 1 ? 's' : ''}</p><ul class="liste">${h.exos.map((x) => { const e = EXOS[x.id]; return ligne(e, resultat(x)); }).join('')}</ul>${atteints(h).map((n) => `<p><b>But atteint : ${n} !</b></p>`).join('')}<button type="button" class="btn" data-a="page" data-v="accueil">Retour à l'accueil</button></div>`;
   },
 
   natation() {
@@ -165,13 +189,51 @@ const VUE = {
   },
 
   suivi() {
-    const h = [...S.histo].reverse(), r = S.reglages, m = S.histo.filter((x) => x.type === 'natation').reduce((t, x) => t + x.metres, 0);
-    return `<div class="pile large"><section class="pile"><h1>Suivi</h1><p>Cette semaine : ${L.cetteSemaine(S.histo, 'muscu')} séance${L.cetteSemaine(S.histo, 'muscu') > 1 ? 's' : ''} de musculation et ${L.cetteSemaine(S.histo, 'natation')} de natation.${m ? ` ${m.toLocaleString('fr-FR')} m nagés en tout.` : ''}</p>
-      ${h.length ? `<ul class="liste">${h.slice(0, U.tout ? 999 : 8).map((x) => `<li><span class="txt"><b>${esc(x.titre)}</b><span class="doux">${maj(jour(x.date))}, ${x.type === 'natation' ? `${x.metres} m, ` : ''}${x.minutes} min</span></span><button type="button" class="lien" data-a="effacer" data-v="${x.date}">Effacer</button></li>`).join('')}</ul>${h.length > 8 && !U.tout ? '<button type="button" class="lien" data-a="tout">Voir tout</button>' : ''}` : '<p class="doux">Tes séances apparaîtront ici après la première.</p>'}</section>
-      <section class="pile"><h2>Mon matériel</h2><div class="puces">${Object.entries(MATERIEL).map(([k, t]) => `<button type="button" data-a="materiel" data-v="${k}" aria-pressed="${r.materiel.includes(k)}">${t}</button>`).join('')}</div><label class="champ">Poids total disponible (kg)<input type="number" data-r="total" inputmode="numeric" min="2" max="300" value="${r.total}"></label></section>
+    return `<div class="pile large"><section class="pile"><h1>Suivi</h1>${choix('sous', [['histo', 'Historique'], ['progres', 'Progrès'], ['reglages', 'Réglages']], U.sous)}</section>${SUIVI[U.sous]()}</div>`;
+  }
+};
+const bilanDe = (l) => { const m = l.filter((x) => x.type === 'muscu').length, n = l.filter((x) => x.type === 'natation'), min = l.reduce((t, x) => t + x.minutes, 0), d = n.reduce((t, x) => t + x.metres, 0); return l.length ? `${[m && `${m} musculation`, n.length && `${n.length} natation`].filter(Boolean).join(', ')}<br><span class="doux">${min >= 60 ? `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, '0')}` : `${min} min`}${d ? `, ${nb(d)} m nagés` : ''}</span>` : '<span class="doux">Aucune séance</span>'; };
+const point = (cle) => U.pt?.[0] === cle ? +U.pt[1] : undefined;
+const meilleur = (pts) => pts.length ? Math.max(...pts.map((p) => p.v)) : 0;
+function barreBut(id, pts) {
+  const e = EXOS[id], b = S.buts[id], m = meilleur(pts), u = L.unite(e);
+  return `<div><div class="jauge"><i style="width:${Math.min(100, m / b * 100)}%"></i></div><p class="doux" style="margin-top:6px">${m >= b ? `But atteint : ${nb(m)} ${u}. Vise plus haut !` : `${nb(m)} sur ${nb(b)} ${u}`}</p></div>`;
+}
+const atteints = (h) => h.exos.filter((x) => { const b = S.buts[x.id], p = b && L.progression(x.id, S.histo); return b && p.at(-1).v >= b && !(meilleur(p.slice(0, -1)) >= b); }).map((x) => EXOS[x.id].nom);
+const SUIVI = {
+  histo() {
+    const now = new Date(), m = new Date(now.getFullYear(), now.getMonth() + U.mois, 1), fin = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate(), vide = (m.getDay() + 6) % 7, auj = L.cleJour(now);
+    const duMois = S.histo.filter((h) => { const d = new Date(h.date); return d.getFullYear() === m.getFullYear() && d.getMonth() === m.getMonth(); }), sem = S.histo.filter((h) => L.lundi(h.date) === L.lundi(now));
+    const jours = Array.from({ length: fin }, (_, i) => {
+      const cle = L.cleJour(new Date(m.getFullYear(), m.getMonth(), i + 1)), l = duMois.filter((h) => L.cleJour(h.date) === cle), t = [...new Set(l.map((h) => h.type))].sort().join(' ');
+      return `<button type="button" class="${t}${cle === auj ? ' auj' : ''}" data-a="jour" data-v="${cle}" aria-pressed="${U.jour === cle}"${l.length ? '' : ' disabled'} aria-label="${i + 1}${l.length ? ` : ${l.map((h) => esc(h.titre)).join(', ')}` : ', pas de séance'}">${i + 1}</button>`;
+    }).join('');
+    const vues = duMois.filter((h) => !U.jour || L.cleJour(h.date) === U.jour).reverse();
+    return `<section class="duo"><div class="bloc"><h3>Cette semaine</h3><p>${bilanDe(sem)}</p></div><div class="bloc"><h3>${maj(m.toLocaleDateString('fr-FR', { month: 'long' }))}</h3><p>${bilanDe(duMois)}</p></div></section>
+      <section class="pile"><div class="rang"><button type="button" class="rond petit" data-a="mois" data-v="-1" aria-label="Mois précédent">‹</button><h2>${maj(m.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' }))}</h2><button type="button" class="rond petit" data-a="mois" data-v="1" aria-label="Mois suivant"${U.mois >= 0 ? ' disabled' : ''}>›</button></div>
+      <div class="cal">${['L', 'M', 'M', 'J', 'V', 'S', 'D'].map((x) => `<span>${x}</span>`).join('')}${'<i></i>'.repeat(vide)}${jours}</div>
+      <div class="rang" style="justify-content:flex-start"><span class="leg-m">Musculation</span><span class="leg-m b">Natation</span></div></section>
+      <section class="pile">${U.jour ? `<div class="rang"><h2>${maj(jour(U.jour + 'T12:00'))}</h2><button type="button" class="lien" data-a="jour">Tout le mois</button></div>` : '<h2>Séances du mois</h2>'}
+      ${vues.length ? vues.map((h) => `<details class="bloc"${U.jour ? ' open' : ''}><summary><b>${esc(h.titre)}</b><span class="doux">${maj(jour(h.date))}, ${h.type === 'natation' ? `${nb(h.metres)} m, ` : ''}${h.minutes} min</span></summary>${h.exos.length ? `<ul class="simple">${h.exos.map((x) => `<li><b>${EXOS[x.id].nom}</b><span class="doux">${resultat(x)}</span></li>`).join('')}</ul>` : ''}<button type="button" class="lien" data-a="effacer" data-v="${h.date}">Effacer cette séance</button></details>`).join('') : '<p class="doux">Aucune séance ce mois-ci. Elles apparaîtront ici dès la première.</p>'}</section>`;
+  },
+  progres() {
+    const faits = [...new Set([...S.histo].reverse().flatMap((h) => h.exos.map((x) => x.id)))], id = faits.includes(U.exo) ? U.exo : faits[0], e = EXOS[id], sems = L.semaines(8), parSem = sems.map((l) => L.seriesParMuscle(S.histo, l)), mg = U.mg || '';
+    const total = (o) => mg ? o[mg] || 0 : Object.values(o).reduce((a, b) => a + b, 0), cette = Object.entries(parSem.at(-1)).sort((a, b) => b[1] - a[1]), max = cette[0]?.[1], nage = S.histo.filter((h) => h.type === 'natation').slice(-8), buts = Object.keys(S.buts), kg = S.poids.at(-1);
+    return `<section class="bloc pile"><h2>Mes exercices</h2>${e ? `<select data-s="exo" aria-label="Exercice">${faits.map((f) => `<option value="${f}"${f === id ? ' selected' : ''}>${EXOS[f].nom}</option>`).join('')}</select>${courbe('exo', L.progression(id, S.histo), { u: L.unite(e), but: S.buts[id], choisi: point('exo'), titre: `Meilleure série de ${e.nom} par séance` })}<button type="button" class="lien" data-a="fiche" data-v="${id}">${S.buts[id] ? 'Changer mon but' : 'Me fixer un but'}</button>` : '<p class="doux">Tes courbes apparaîtront après ta première séance. Tu peux déjà fixer un but depuis la fiche d\'un exercice.</p>'}</section>
+      ${buts.length ? `<section class="bloc pile"><h2>Mes buts</h2>${buts.map((b) => `<div><button type="button" class="lien" data-a="fiche" data-v="${b}">${EXOS[b].nom}</button>${barreBut(b, L.progression(b, S.histo))}</div>`).join('')}</section>` : ''}
+      <section class="bloc pile"><h2>Séries par semaine</h2><select data-s="mg" aria-label="Muscle"><option value="">Tous les muscles</option>${Object.entries(MUSCLES).map(([m, t]) => `<option value="${m}"${m === mg ? ' selected' : ''}>${t}</option>`).join('')}</select>
+        ${colonnes('series', sems.map((l, i) => ({ v: total(parSem[i]), nom: court(l), detail: `semaine du ${court(l)}` })), { u: (v) => v > 1 ? 'séries' : 'série', choisi: point('series'), titre: 'Nombre de séries par semaine' })}
+        ${cette.length ? `<h3>Cette semaine, par muscle</h3><div class="barres">${cette.map(([m, n]) => `<span>${MUSCLES[m]}</span><i><b style="width:${n / max * 100}%"></b></i><span>${n}</span>`).join('')}</div>` : ''}</section>
+      ${nage.length ? `<section class="bloc pile"><h2>Natation</h2>${colonnes('nage', nage.map((h) => ({ v: h.metres, nom: court(h.date), detail: `le ${court(h.date)}` })), { u: () => 'm', choisi: point('nage'), titre: 'Distance nagée par séance', couleur: '#8FD0E8' })}</section>` : ''}
+      <section class="bloc pile"><h2>Mon poids</h2>${S.poids.length ? courbe('poids', S.poids.map((p) => ({ date: p.date, v: p.kg })), { u: 'kg', choisi: point('poids'), titre: 'Poids du corps' }) : '<p class="doux">Facultatif. Pèse-toi toujours au même moment pour comparer.</p>'}
+        <label class="champ">Aujourd'hui (kg)<input type="text" id="kilos" inputmode="decimal" placeholder="${kg ? nb(kg.kg) : '70'}"></label><button type="button" class="btn contour" data-a="peser">Enregistrer</button>${kg ? '<button type="button" class="lien" data-a="depeser">Effacer la dernière pesée</button>' : ''}</section>`;
+  },
+  reglages() {
+    const r = S.reglages;
+    return `<section class="pile"><h2>Mon matériel</h2><div class="puces">${Object.entries(MATERIEL).map(([k, t]) => `<button type="button" data-a="materiel" data-v="${k}" aria-pressed="${r.materiel.includes(k)}">${t}</button>`).join('')}</div><label class="champ">Poids total disponible (kg)<input type="number" data-r="total" inputmode="numeric" min="2" max="300" value="${r.total}"></label></section>
       <section class="pile"><h2>Mes séances</h2>${choix('minutes', [20, 30, 40, 50].map((v) => [v, v + ' min']), r.minutes)}${choix('niveau', [['debutant', 'Débutant'], ['inter', 'Intermédiaire']], r.niveau)}
-        <label class="champ">Son à la fin des chronos<input type="checkbox" data-r="son"${r.son ? ' checked' : ''}></label><label class="champ">Animer les bonshommes<input type="checkbox" data-r="animer"${bouge() ? ' checked' : ''}></label></section>
-      <section class="pile"><h2>Sauvegarde</h2><p class="doux">Tes données restent sur ce téléphone. Exporte-les de temps en temps.</p><button type="button" class="btn contour" data-a="exporter">Exporter mes données</button><button type="button" class="btn calme" data-a="importer">Importer une sauvegarde</button><input type="file" id="fichier" accept="application/json,.json" hidden></section></div>`;
+        ${[['echauf', 'Échauffement avant', r.echauf], ['etire', 'Étirements après', r.etire], ['son', 'Son à la fin des chronos', r.son], ['animer', 'Animer les bonshommes', bouge()]].map(([k, t, v]) => `<label class="champ">${t}<input type="checkbox" data-r="${k}"${v ? ' checked' : ''}></label>`).join('')}</section>
+      <section class="pile"><h2>Sauvegarde</h2><p class="doux">Tes données restent sur ce téléphone. Exporte-les de temps en temps.</p><button type="button" class="btn contour" data-a="exporter">Exporter mes données</button><button type="button" class="btn calme" data-a="importer">Importer une sauvegarde</button><input type="file" id="fichier" accept="application/json,.json" hidden></section>`;
   }
 };
 const ONGLETS = [['accueil', 'Accueil', 'M4 11 12 4l8 7v9h-5v-6H9v6H4z'], ['programmes', 'Programmes', 'M5 5h14v15H5zM5 10h14M9 3v4M15 3v4'], ['exercices', 'Exercices', 'M3 12h18M6 7v10M9 5v14M15 5v14M18 7v10'], ['natation', 'Natation', 'M3 16q3-3 6 0t6 0 6 0M3 20q3-3 6 0t6 0 6 0M6 12l5-4 5 4M17 7h.01'], ['suivi', 'Suivi', 'M4 20V10M10 20V4M16 20v-8M21 20H3']];
@@ -208,31 +270,42 @@ function serieFaite(v = C.but) {
 }
 function terminer() {
   const exos = C.exos.map((x, i) => ({ id: x.id, sets: C.log[i] })).filter((x) => x.sets.length), src = C;
-  C = null; eveil(false);
-  if (!exos.length) { toast('Aucune série faite : rien n\'est enregistré.'); U.page = 'accueil'; return; }
+  C = null;
+  if (!exos.length) { eveil(false); toast('Aucune série faite : rien n\'est enregistré.'); U.page = 'accueil'; return; }
   S.histo.push({ date: Date.now(), type: 'muscu', titre: src.titre, minutes: Math.max(1, Math.round((Date.now() - src.debut) / 60000)), metres: 0, exos });
   if (src.prog === S.prog.id && src.fait === S.prog.fait) S.prog.fait++;
-  U.page = 'bilan';
+  if (S.reglages.etire) { C = { titre: src.titre, exos: src.exos, log: [], i: 0, fini: true, debut: src.debut }; lancerDoux('etire', L.etirements(exos.map((x) => x.id))); } else { eveil(false); U.page = 'bilan'; }
 }
+// échauffement et étirements : les mouvements s'enchaînent seuls, avec quelques secondes pour se placer
+function lancerDoux(type, ids) { C.doux = { type, ids, i: 0 }; placer(); }
+function placer() { C.doux.prep = true; C.doux.mi = false; C.phase = 'doux'; C.pause = null; C.fin = Date.now() + L.PREPA * 1000; }
+function tenir() { C.doux.prep = false; C.pause = null; C.fin = Date.now() + DOUX[C.doux.ids[C.doux.i]].s * 1000; }
+function finDoux() { if (C.doux.type === 'echauf') { C.doux = null; C.phase = 'pret'; C.pause = null; } else { C = null; eveil(false); U.page = 'bilan'; } }
+function douxSuite() { if (C.doux.i < C.doux.ids.length - 1) { C.doux.i++; placer(); } else finDoux(); }
 setInterval(() => {
-  if (!C || C.pause != null || !['repos', 'effort'].includes(C.phase)) return;
+  if (!C || C.pause != null || !['repos', 'effort', 'doux'].includes(C.phase)) return;
+  const d = C.doux;
   if (Date.now() >= C.fin) {
-    if (C.phase === 'effort') { bip(3); serieFaite(); } else { bip(2); C.phase = 'pret'; }
+    if (d) { if (d.prep) { bip(); tenir(); } else { bip(2); douxSuite(); } } else if (C.phase === 'effort') { bip(3); serieFaite(); } else { bip(2); C.phase = 'pret'; }
     garder(); if (['seance', 'bilan', 'accueil'].includes(U.page)) rendre();
-  } else { const el = $('#chrono'), t = mmss(reste()); if (el && el.textContent !== t) { el.textContent = t; if (reste() <= 3) bip(); } }
+  } else { const el = $('#chrono'), t = mmss(reste()); if (el && el.textContent !== t) { el.textContent = t; if (reste() <= 3) bip(); }
+    if (d && !d.prep && !d.mi && DOUX[d.ids[d.i]].cote && reste() <= DOUX[d.ids[d.i]].s / 2) { d.mi = true; bip(2); garder(); if (U.page === 'seance') rendre(); } }
 }, 200);
 
 // --- actions
 const refaire = () => {
   const r = R();
-  if (prevu.muscle) prevu.exos = L.seanceMuscle(prevu.muscle, U.mode, r).exos;
+  if (prevu.muscles) Object.assign(prevu, L.seanceMuscles(prevu.muscles, U.mode, r));
   else if (prevu.prog) prevu.exos = L.seanceDuProgramme(prevu.prog, prevu.fait, r).exos;
 };
+const nombre = (t) => parseFloat(String(t).replace(',', '.'));
 const A = {
-  page: (v) => { U = { ...U, page: v, avant: [], nage: undefined, tout: false }; rendre(true); },
+  page: (v) => { U = { ...U, page: v, avant: [], nage: undefined, jour: undefined, mois: 0, pt: undefined, sous: v === 'suivi' ? U.sous : 'histo' }; rendre(true); },
   retour: () => { const a = U.avant?.pop() || { page: 'accueil', y: 0 }; U.page = a.page; rendre(); scrollTo(0, a.y); },
-  cote: (v) => { U.cote = v; U.muscle = v === 'face' ? 'pecs' : 'dorsaux'; rendre(); },
-  muscle: (v) => { U.muscle = v; U.cote = FACE.includes(v) ? 'face' : 'dos'; rendre(); },
+  cote: (v) => { U.cote = v; rendre(); },
+  basculer: (v) => { if (U.muscles.includes(v)) U.muscles = U.muscles.filter((m) => m !== v); else if (U.muscles.length < 4) U.muscles = [...U.muscles, v]; else return toast('4 muscles au maximum : enlèves-en un d\'abord.'); rendre(); },
+  groupe: (v) => { U.muscles = [...GROUPES[v][1]]; if (!U.muscles.some((m) => (U.cote === 'face' ? FACE : DOS).includes(m))) U.cote = U.cote === 'face' ? 'dos' : 'face'; rendre(); },
+  muscle: (v) => { U.muscle = v; rendre(); },
   mode: (v) => { U.mode = v; rendre(); },
   modeseance: (v) => { U.mode = v; refaire(); rendre(); },
   minutes: (v) => { S.reglages.minutes = +v; garder(); if (U.page === 'prevue') refaire(); rendre(); },
@@ -240,8 +313,24 @@ const A = {
   materiel: (v) => { const m = S.reglages.materiel; S.reglages.materiel = m.includes(v) ? m.filter((x) => x !== v) : [...m, v]; garder(); rendre(); },
   animer: () => { S.reglages.animer = !bouge(); garder(); rendre(); },
   fiche: (v) => aller('fiche', { fiche: v }),
-  tout: () => { U.tout = true; rendre(); },
-  creer: () => { prevu = { titre: 'Séance ' + MUSCLES[U.muscle].toLowerCase(), muscle: U.muscle, exos: L.seanceMuscle(U.muscle, U.mode, R()).exos }; aller('prevue'); },
+  sous: (v) => { U = { ...U, page: 'suivi', sous: v, jour: undefined, pt: undefined }; rendre(true); },
+  mois: (v) => { U.mois = Math.min(0, U.mois + +v); U.jour = undefined; rendre(); },
+  jour: (v) => { U.jour = U.jour === v ? undefined : v; rendre(); },
+  point: (v) => { U.pt = v.split(':'); rendre(); },
+  option: (v) => { S.reglages[v] = !S.reglages[v]; garder(); rendre(); },
+  viser: (v) => {
+    const t = $('#but').value.trim(), n = Math.round(nombre(t) * 10) / 10;
+    if (!t) { delete S.buts[v]; toast('But retiré.'); } else if (n >= 1 && n <= 1000) { S.buts[v] = n; toast('But enregistré.'); } else return toast('Indique un nombre, par exemple 20.');
+    garder(); rendre();
+  },
+  peser: () => {
+    const kg = Math.round(nombre($('#kilos').value) * 10) / 10; if (!(kg >= 20 && kg <= 400)) return toast('Indique ton poids en kg, par exemple 72,5.');
+    S.poids = [...S.poids.filter((p) => L.cleJour(p.date) !== L.cleJour(Date.now())), { date: Date.now(), kg }]; U.pt = undefined; garder(); toast('Poids enregistré.'); rendre();
+  },
+  depeser: () => { if (!confirm('Effacer la dernière pesée ?')) return; S.poids.pop(); U.pt = undefined; garder(); rendre(); },
+  douxsuite: () => { if (C.doux.prep) tenir(); else douxSuite(); garder(); rendre(true); },
+  douxfin: () => { finDoux(); garder(); rendre(true); },
+  creer: (v) => { const l = v ? [U.muscle] : [...U.muscles]; if (!v) U.mode = 'tous'; prevu = { titre: nomSeance(l), muscles: l, ...L.seanceMuscles(l, U.mode, R()) }; aller('prevue'); },
   voirjour: () => { const s = duJour(); prevu = { ...s, fait: S.prog.fait }; aller('prevue'); },
   apercu: (v) => {
     const [id, n] = v.split('.'), memeProg = id === S.prog.id && !fini(), fait = memeProg ? Math.floor(S.prog.fait / 3) * 3 + +n : +n;
@@ -258,17 +347,17 @@ const A = {
     prevu.exos[U.rang] = { id: v, series: ancien.series, but: L.objectif(v, S.histo, S.reglages.total).but }; garder(); A.retour();
   },
   retirer: () => { prevu.exos.splice(U.rang, 1); A.retour(); },
-  demarrer: () => { toast(''); C = { titre: prevu.titre, prog: prevu.prog, fait: prevu.fait, exos: prevu.exos, i: 0, log: prevu.exos.map(() => []), phase: 'pret', pause: null, fin: 0, debut: Date.now() }; charger(); garder(); A.reprendre(); },
+  demarrer: () => { toast(''); C = { titre: prevu.titre, prog: prevu.prog, fait: prevu.fait, exos: prevu.exos, i: 0, log: prevu.exos.map(() => []), phase: 'pret', pause: null, fin: 0, debut: Date.now() }; charger(); if (S.reglages.echauf) lancerDoux('echauf', L.echauffement(C.exos.map((x) => x.id))); garder(); A.reprendre(); },
   reprendre: () => { U.page = 'seance'; U.avant = []; eveil(true); rendre(true); },
-  abandon: () => { if (!confirm('Abandonner cette séance ? Les séries déjà faites seront perdues.')) return; C = null; garder(); rendre(); },
-  quitter: () => { eveil(false); if (C.phase !== 'pret' && C.pause == null) C.pause = Math.max(0, C.fin - Date.now()); garder(); A.page('accueil'); },
+  abandon: () => { if (!C.fini && !confirm('Abandonner cette séance ? Les séries déjà faites seront perdues.')) return; C = null; garder(); rendre(); },
+  quitter: () => { eveil(false); if (C.phase !== 'pret' && C.pause == null) C.pause = Math.max(1, C.fin - Date.now()); garder(); A.page('accueil'); },
   but: (v) => { const e = EXOS[C.exos[C.i].id]; C.but = Math.max(e.temps ? 5 : 1, C.but + v * (e.temps ? 5 : 1)); garder(); rendre(); },
   kg: (v) => { C.kg = EXOS[C.exos[C.i].id].bande ? L.bandeVoisine(C.kg, +v) : Math.min(300, Math.max(0, C.kg + +v)); garder(); rendre(); },
   chrono: () => { C.phase = 'effort'; C.pause = null; C.fin = Date.now() + C.but * 1000; garder(); rendre(); },
-  faite: () => { const v = C.phase === 'effort' ? Math.max(1, C.but - reste()) : C.but; serieFaite(v); garder(); rendre(U.page === 'bilan'); },
+  faite: () => { const v = C.phase === 'effort' ? Math.max(1, C.but - reste()) : C.but; serieFaite(v); garder(); rendre(U.page === 'bilan' || !!C?.fini); },
   passer: () => { C.phase = 'pret'; C.pause = null; garder(); rendre(); },
   repos: (v) => { if (C.pause != null) C.pause = Math.max(1000, C.pause + v * 1000); else C.fin = Math.max(Date.now() + 1000, C.fin + v * 1000); garder(); rendre(); },
-  pause: () => { if (C.pause != null) { C.fin = Date.now() + C.pause; C.pause = null; } else C.pause = Math.max(0, C.fin - Date.now()); garder(); rendre(); },
+  pause: () => { if (C.pause != null) { C.fin = Date.now() + C.pause; C.pause = null; } else C.pause = Math.max(1, C.fin - Date.now()); garder(); rendre(); },
   suivant: () => { if (C.phase === 'repos' && !C.log[C.i].length) return A.passer(); if (C.i < C.exos.length - 1) { C.i++; C.phase = 'pret'; C.pause = null; charger(); } else terminer(); garder(); rendre(true); },
   nage: (v) => { U.nage = +v; rendre(); },
   nagee: (v) => {
@@ -276,7 +365,7 @@ const A = {
     if (!(m > 0 && m <= 20000 && min > 0 && min <= 600)) return toast('Indique une distance et une durée.');
     S.histo.push({ date: Date.now(), type: 'natation', titre: 'Natation : ' + NATATION[v].nom.toLowerCase(), minutes: min, metres: m, exos: [] });
     if (+v === S.natation % NATATION.length) S.natation++;
-    garder(); toast('Séance de natation enregistrée.'); A.page('suivi');
+    garder(); toast('Séance de natation enregistrée.'); A.page('suivi'); A.sous('histo');
   },
   effacer: (v) => { if (!confirm('Effacer cette séance ? Tu ne pourras pas la récupérer.')) return; S.histo = S.histo.filter((h) => h.date !== +v); garder(); rendre(); },
   exporter: async () => {
@@ -302,7 +391,8 @@ document.addEventListener('change', async (ev) => {
     S = d; C = null; garder(); rendre(); toast('Sauvegarde importée.');
   }
   if (t.dataset.r === 'total') { S.reglages.total = Math.min(300, Math.max(2, Math.round(+t.value) || 70)); t.value = S.reglages.total; garder(); }
-  if (t.dataset.r === 'son' || t.dataset.r === 'animer') { S.reglages[t.dataset.r] = t.checked; garder(); }
+  if (t.dataset.s) { U[t.dataset.s] = t.value; U.pt = undefined; rendre(); }
+  if (['son', 'animer', 'echauf', 'etire'].includes(t.dataset.r)) { S.reglages[t.dataset.r] = t.checked; garder(); }
 });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && U.page === 'seance') eveil(true); });
 
