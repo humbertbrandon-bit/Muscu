@@ -132,3 +132,4 @@ input[type=text].nom { width: 100%; }
 div.pas { display: flex; gap: 5px; height: 12px; }
 div.pas i { min-width: 4px; border-radius: 4px; background: var(--or); opacity: .3; }
 div.pas i.repos { background: var(--ciel); } div.pas i.ok, div.pas i.ici { opacity: 1; }
+.alerte { outline: 3px solid var(--or); outline-offset: -3px; }

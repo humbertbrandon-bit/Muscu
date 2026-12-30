@@ -64,8 +64,18 @@ export function seanceDuProgramme(prog, fait, r) {
   return { titre, prog, n, semaine, exos: ajuster(preparer(choix, p.series[Math.min(semaine, p.series.length - 1)], r), r.minutes) };
 }
 
-// Séance à partir de 1 à 4 muscles ; mode : tous, poids, corps
+// Séance à partir de 1 à 6 muscles ; mode : tous, poids, corps
+export const MAX_MUSCLES = 6, DUREES = [20, 30, 40, 50];
+// séries reçues par un muscle ; un muscle secondaire compte pour moitié
+const volume = (exos, m) => exos.reduce((t, x) => t + (EXOS[x.id].muscle === m ? x.series : EXOS[x.id].second.includes(m) ? x.series / 2 : 0), 0);
+// absents : aucun exercice possible ; courts : moins de 3 séries, faute de temps ; conseil : la durée qui suffit, s'il y en a une
 export function seanceMuscles(muscles, mode, r) {
+  const { exos, complet } = composer(muscles, mode, r), absents = muscles.filter((m) => !volume(complet, m));
+  const manque = (l) => muscles.filter((m) => volume(l, m) < Math.min(3, volume(complet, m))), courts = manque(exos);
+  const conseil = courts.length ? DUREES.find((d) => d > r.minutes && !manque(composer(muscles, mode, { ...r, minutes: d }).exos).length) || 0 : 0;
+  return { exos, absents, courts, conseil };
+}
+function composer(muscles, mode, r) {
   const ok = (e) => disponible(e, r.materiel) && (mode === 'tous' || (mode === 'poids') === !!e.charge) && !(r.niveau === 'debutant' && e.dur) && !(r.niveau !== 'debutant' && e.facile && !e.temps);
   const tous = Object.values(EXOS).filter(ok), files = muscles.map((m) => {
     const direct = tous.filter((e) => e.muscle === m), a = direct.filter((e) => e.charge), b = direct.filter((e) => !e.charge), l = [];
@@ -77,8 +87,10 @@ export function seanceMuscles(muscles, mode, r) {
     while (f.length && ids.includes(f[0])) f.shift();
     if (f.length && ids.length < max) ids.push(f.shift());
   }
-  const exos = ids.length ? ajuster(preparer(ids, 3, r), r.minutes) : [];
-  return { exos, absents: muscles.filter((m) => !exos.some((x) => EXOS[x.id].muscle === m || EXOS[x.id].second.includes(m))) };
+  const complet = preparer(ids, 3, r); let exos = ids.length ? ajuster(complet, r.minutes) : [];
+  // beaucoup de muscles : mieux vaut moins d'exercices et 3 séries pour chacun
+  if (muscles.length > 4) for (let n = ids.length; n >= muscles.length; n--) { const l = ajuster(complet.slice(0, n), r.minutes); if (muscles.every((m) => volume(l, m) >= Math.min(3, volume(complet, m)))) { exos = l; break; } }
+  return { exos, complet };
 }
 
 // Muscles d'une liste d'exercices, du plus au moins travaillé

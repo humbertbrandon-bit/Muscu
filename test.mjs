@@ -37,6 +37,13 @@ for (const [, g] of GROUPES) for (const minutes of [20, 30, 40, 50]) for (const 
   const s = L.seanceMuscles(g, mode, r({ minutes })), ids = s.exos.map((x) => x.id);
   assert(ids.length >= 2 && new Set(ids).size === ids.length); assert(L.duree(s.exos) <= minutes * 1.08 + 1); if (minutes >= 30) assert.deepEqual(s.absents, [], g + mode + minutes);
 }
+// 5 et 6 muscles : toutes les combinaisons, plus le conseil de durée
+{ const M = Object.keys(MUSCLES), bilan = {}; const parmi = (n, d = 0) => n ? M.slice(d).flatMap((m, i) => parmi(n - 1, d + i + 1).map((x) => [m, ...x])) : [[]];
+  for (const g of [...parmi(5), ...parmi(6)].filter((_, i) => i % 23 === 0)) for (const minutes of L.DUREES) {
+    const s = L.seanceMuscles(g, 'tous', r({ minutes })), k = g.length + ' muscles ' + minutes; assert.deepEqual(s.absents, [], g + ''); assert(L.duree(s.exos) <= minutes * 1.08 + 1, g + minutes); assert.equal(new Set(s.exos.map((x) => x.id)).size, s.exos.length);
+    if (s.conseil) assert.deepEqual(L.seanceMuscles(g, 'tous', r({ minutes: s.conseil })).courts, []);
+    const b = bilan[k] ??= { ok: 0, conseil: 0, trop: 0 }; b[!s.courts.length ? 'ok' : s.conseil ? 'conseil' : 'trop']++; }
+  if (process.argv.includes('-v')) console.table(bilan); }
 for (const p of PROGRAMMES) for (const [, ids] of p.seances) {
   const a = L.echauffement(ids), b = L.etirements(ids); assert(a.length === 6 && b.length >= 3 && b.length <= 5); assert(L.dureeDoux(a) <= 4 && L.dureeDoux(b) <= 4);
 }

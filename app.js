@@ -80,7 +80,7 @@ const dose = (x) => { const e = EXOS[x.id]; return `${x.series} × ${x.but}${e.t
 const poids = (e, kg) => e.bande && kg ? `élastique ${kg} kg` : !e.charge || !kg ? '' : e.charge === 'paire' ? `2 × ${kg} kg` : `${kg} kg`;
 const avec = (e, kg) => (e.bande ? ' avec ' : ' à ') + poids(e, kg);
 const ou = (l) => l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' et ' + l.at(-1);
-const nomSeance = (l) => GROUPES.find(([, g]) => g.length === l.length && g.every((m) => l.includes(m)))?.[0] || 'Séance ' + ou(l.map((m) => MUSCLES[m].toLowerCase()));
+const nomSeance = (l) => GROUPES.find(([, g]) => g.length === l.length && g.every((m) => l.includes(m)))?.[0] || (l.length > 4 ? `Séance sur ${l.length} muscles` : 'Séance ' + ou(l.map((m) => MUSCLES[m].toLowerCase())));
 const resultat = (x) => { const e = EXOS[x.id], kg = x.sets.at(-1).kg; return `${x.sets.map((s) => s.v).join(', ')} ${e.temps ? 's' : 'reps'}${poids(e, kg) ? avec(e, kg) : ''}`; };
 const genre = (e) => e.charge ? 'Avec poids' : e.bande ? 'Avec élastique' : 'Sans poids';
 const noms = (l) => l.map((m) => MUSCLES[m].toLowerCase()).join(', ');
@@ -104,7 +104,7 @@ const VUE = {
         : `<h1>${s.titre}</h1><p class="doux">Aucun exercice ne correspond à ton matériel.</p><button type="button" class="btn" data-a="sous" data-v="reglages">Modifier mon matériel</button>`}
     </section>
     <section class="pile"><div class="rang"><h2>Choisir mes muscles</h2>${choix('cote', [['face', 'Face'], ['dos', 'Dos']], U.cote)}</div>
-      <p class="doux">De 1 à 4 muscles, devant et derrière.</p>
+      <p class="doux">De 1 à ${L.MAX_MUSCLES} muscles, devant et derrière.</p>
       <div class="corps">${corps(tous, U.muscles, [], true)}<div class="muscles">${tous.map((m) => `<button type="button" data-a="basculer" data-v="${m}" aria-pressed="${U.muscles.includes(m)}">${MUSCLES[m]}</button>`).join('')}</div></div>
       <div class="puces">${GROUPES.map(([n, g], i) => `<button type="button" data-a="groupe" data-v="${i}" aria-pressed="${g.length === U.muscles.length && g.every((m) => U.muscles.includes(m))}">${n}</button>`).join('')}</div>
       ${paire.length ? `<div class="duo">${paire.map((e) => `<button type="button" class="tuile" data-a="fiche" data-v="${e.id}"><div class="scene carte">${bon(e.id, 136)}</div><b>${e.nom}</b><span class="doux">${genre(e)}</span></button>`).join('')}</div>` : ''}
@@ -147,11 +147,12 @@ const VUE = {
   prevue() {
     const s = prevu, r = S.reglages, idsP = s.exos.map((x) => x.id);
     return `<div class="pile"><button type="button" class="lien" data-a="retour">Retour</button><h1>${esc(s.titre)}</h1>
-      ${s.exos.length ? `<p class="doux">${s.exos.length} exercice${s.exos.length > 1 ? 's' : ''}, environ ${L.duree(s.exos)} minutes${r.echauf || r.etire ? `, plus ${(r.echauf ? L.dureeDoux(L.echauffement(idsP)) : 0) + (r.etire ? L.dureeDoux(L.etirements(idsP)) : 0)} minutes d'${ou([r.echauf && 'échauffement', r.etire && 'étirements'].filter(Boolean))}` : ''}</p>` : ''}
+      ${s.muscles?.length > 4 ? `<p>${maj(noms(s.muscles))}.</p>` : ''}${s.exos.length ? `<p class="doux">${s.exos.length} exercice${s.exos.length > 1 ? 's' : ''}, environ ${L.duree(s.exos)} minutes${r.echauf || r.etire ? `, plus ${(r.echauf ? L.dureeDoux(L.echauffement(idsP)) : 0) + (r.etire ? L.dureeDoux(L.etirements(idsP)) : 0)} minutes d'${ou([r.echauf && 'échauffement', r.etire && 'étirements'].filter(Boolean))}` : ''}</p>` : ''}
       ${s.muscles ? choix('modeseance', [['tous', 'Les deux'], ['poids', 'Avec poids'], ['corps', 'Sans poids']], U.mode) : ''}
-      ${choix('minutes', [20, 30, 40, 50].map((m) => [m, m + ' min']), r.minutes)}
+      ${choix('minutes', L.DUREES.map((m) => [m, m + ' min']), r.minutes)}
       <div class="puces"><button type="button" data-a="option" data-v="echauf" aria-pressed="${r.echauf}">Échauffement</button><button type="button" data-a="option" data-v="etire" aria-pressed="${r.etire}">Étirements</button></div>
-      ${s.absents?.length && s.exos.length ? `<p class="doux">Rien pour ${ou(s.absents.map((m) => MUSCLES[m].toLowerCase()))} : augmente la durée ou choisis « Les deux ».</p>` : ''}
+      ${s.absents?.length && s.exos.length ? `<p class="doux">Rien pour ${ou(s.absents.map((m) => MUSCLES[m].toLowerCase()))}  : ${U.mode === 'tous' ? 'il te manque le matériel' : 'choisis « Les deux »'}.</p>` : ''}
+      ${s.courts?.length && s.exos.length ? `<div class="bloc alerte" role="status"><b>Séance trop courte pour ${s.muscles.length > 1 ? `ces ${s.muscles.length} muscles` : 'ce muscle'}</b><p>Pas assez de séries pour ${ou(s.courts.map((m) => MUSCLES[m].toLowerCase()))}. ${s.conseil ? `En ${s.conseil} minutes, chacun a sa part.` : s.muscles.length > 1 ? 'Enlève un muscle ou deux.' : ''}</p>${s.conseil ? `<button type="button" class="lien" data-a="minutes" data-v="${s.conseil}">Passer à ${s.conseil} minutes</button>` : ''}</div>` : ''}
       ${s.exos.length ? `<ul class="liste">${s.exos.map((x, i) => { const e = EXOS[x.id], o = L.objectif(x.id, S.histo, r.total); return ligne(e, `${dose(x)}${poids(e, o.kg) ? ', ' + poids(e, o.kg) : ''}`, `<button type="button" class="lien" data-a="changer" data-v="${i}" aria-label="Changer ${e.nom}">Changer</button>`); }).join('')}</ul>
       ${C ? '<p class="doux">Une séance est déjà commencée : elle sera remplacée.</p>' : ''}<button type="button" class="btn" data-a="demarrer">C'est parti</button>` : '<p>Aucun exercice ne correspond. Essaie « Les deux » ou ajoute du matériel dans Suivi, Réglages.</p>'}</div>`;
   },
@@ -364,7 +365,7 @@ const A = {
   page: (v) => { U = { ...U, page: v, avant: [], nage: undefined, jour: undefined, mois: 0, pt: undefined, sous: v === 'suivi' ? U.sous : 'histo' }; rendre(true); },
   retour: () => { const a = U.avant?.pop() || { page: 'accueil', y: 0 }; U.page = a.page; rendre(); scrollTo(0, a.y); },
   cote: (v) => { U.cote = v; rendre(); },
-  basculer: (v) => { if (U.muscles.includes(v)) U.muscles = U.muscles.filter((m) => m !== v); else if (U.muscles.length < 4) U.muscles = [...U.muscles, v]; else return toast('4 muscles au maximum : enlèves-en un d\'abord.'); rendre(); },
+  basculer: (v) => { if (U.muscles.includes(v)) U.muscles = U.muscles.filter((m) => m !== v); else if (U.muscles.length < L.MAX_MUSCLES) U.muscles = [...U.muscles, v]; else return toast(`${L.MAX_MUSCLES} muscles au maximum : enlèves-en un d'abord.`); rendre(); },
   groupe: (v) => { U.muscles = [...GROUPES[v][1]]; if (!U.muscles.some((m) => (U.cote === 'face' ? FACE : DOS).includes(m))) U.cote = U.cote === 'face' ? 'dos' : 'face'; rendre(); },
   muscle: (v) => { U.muscle = v; rendre(); },
   mode: (v) => { U.mode = v; rendre(); },
