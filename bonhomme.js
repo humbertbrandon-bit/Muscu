@@ -126,7 +126,7 @@ add_couche: { flanc: 'tete', p: { h: [92, 136], a: 84, F: [66, 139], F2: [39, 14
 haussements_barre: { p: { ...STAND, R: [6, 38], el: 0 }, q: { el: 7 }, load: 'plate', hl: 'trap' },
 haussements_elastique: { ...M.haussements, load: '', band: 'foot' },
 abaissements: { p: { h: [97, 84], a: 2, J: [-2, 15, 0.7, 32], F: [90, 134], ft: 50, el: 6 }, q: { h: [97, 78], J: [-2, 19, 0.7, 38], F: [90, 128], el: 0 }, hl: 'trap', bench: PARA },
-pompes_scap: { p: { h: [88, 119], a: 70, H: [129, 143], F: [36, 134], ft: 75 }, q: { h: [89, 123], a: 75 }, hl: 'trap' },
+pompes_scap: { p: { h: [88, 114], a: 69, H: [125, 143], F: [36, 134], ft: 75, av: 3 }, q: { h: [88, 121], a: 74, av: -5 }, hl: 'trap' },
 ange_sol: { p: { h: [98, 136], a: 84, J: [19, -2, 38, -4], F: [45, 138], ft: 180 }, q: { J: [-17, -9, -36, -10] }, hl: 'mid' },
 tractions_omoplates: { p: { ...M.tractions.p, el: 1 }, q: { h: [98, 83], J: [1, -16, 2, -31], F: [88, 126], el: -6 }, hl: 'mid', bench: PORT },
 rowing_large: { ...M.rowing_barre, p: { h: [78, 91], a: 64, J: [1, 20, 2, 38], F: [92, 140], ft: 12 }, q: { J: [3, 3, 6, 20] }, hl: 'mid' },
@@ -365,7 +365,7 @@ export function squelette(id, k, x = 0) {
   let bas = 0;
   for (const j of J) if (j.f[1] > 128 && j.hip[1] < j.f[1] - 25) { const d = moins(j.f, j.hip), v = Math.sqrt(Math.max(0, 53.7 ** 2 - d[0] ** 2 - d[2] ** 2)); bas = Math.max(bas, d[1] - v); }
   const dy = [0, bas, 0]; B[1] += bas; for (const j of J) j.hip = add(j.hip, dy);
-  const E = add(B, u, 38), Ep = add(B, u, 38 + el), bras = (b, s, e, w) => {
+  const E = add(B, u, 38), Ep = add(add(B, u, 38 + el), n, P.av || 0), bras = (b, s, e, w) => {
     const epaule = add(Ep, lt, s * F.s[0] * 0.9), decal = P.H ? 0 : bas;
     const cy = libre && e.length > 1 ? e[1] : e.length > 1 && V[0] !== 'dessus' ? (e[1] + b[1][1]) / 2 : b[1][1], wy = libre && w.length > 1 ? w[1] : b[2][1];
     const but = [s * w[0] + F.mx + F.tx, wy + decal - (m.p.R && el ? el : 0), b[2][0]], ind = [s * e[0] + F.mx * 0.5 + F.tx, cy + decal, b[1][0]];
