@@ -112,6 +112,39 @@ export const cleJour = (d) => { const x = new Date(d); return `${x.getFullYear()
 export const lundi = (d) => { const x = new Date(d); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - (x.getDay() + 6) % 7); return x.getTime(); };
 export const cetteSemaine = (histo, type, now = Date.now()) => histo.filter((h) => h.type === type && lundi(h.date) === lundi(now)).length;
 
+// --- enchaînements de chronos : { nom, tours, etapes: [{ nom, s, repos }] }
+const CHRONOS = () => [
+  { nom: '45 s / 30 s', tours: 4, etapes: [{ nom: '', s: 45, repos: false }, { nom: '', s: 30, repos: true }] },
+  { nom: 'Rapide 20 s / 10 s', tours: 8, etapes: [{ nom: '', s: 20, repos: false }, { nom: '', s: 10, repos: true }] },
+  { nom: 'Un seul temps', tours: 1, etapes: [{ nom: '', s: 60, repos: false }] }
+];
+export function chronoPropre(c) {
+  if (!c || !Array.isArray(c.etapes)) return null;
+  const borne = (v, a, b) => Math.min(b, Math.max(a, Math.round(v))), etapes = c.etapes.filter((e) => e && Number.isFinite(e.s)).slice(0, 20).map((e) => ({ nom: String(e.nom || '').slice(0, 30), s: borne(e.s, 1, 3600), repos: !!e.repos }));
+  return etapes.length ? { nom: String(c.nom || '').slice(0, 24), tours: borne(+c.tours || 1, 1, 50), etapes } : null;
+}
+export const dureeChrono = (c) => c.tours * c.etapes.reduce((t, e) => t + e.s, 0);
+// « 90 » = 90 secondes, « 1:30 », « 1.30 » et « 1 30 » = une minute trente
+export function lireDuree(t) {
+  const m = String(t).trim().match(/^(?:(\d{1,2})\s*[:. ,mh']\s*)?(\d{1,4})\s*s?$/); if (!m || (m[1] && +m[2] > 59)) return 0;
+  const s = +(m[1] || 0) * 60 + +m[2]; return s >= 1 && s <= 3600 ? s : 0;
+}
+export const etape = (k) => k.etapes[k.n % k.etapes.length];
+export const demarrerChrono = (c, now) => ({ ...chronoPropre(c), n: 0, prep: true, pause: null, fin: now + PREPA * 1000 });
+// passe aux temps suivants ; si le téléphone a dormi, on rattrape le temps réel
+export function avancerChrono(k, now) {
+  while (k.pause == null && k.fin <= now) {
+    if (k.prep) k.prep = false; else k.n++;
+    if (k.n >= k.etapes.length * k.tours) return 'fini';
+    k.fin += etape(k).s * 1000;
+  }
+  return 'suite';
+}
+export function chronoValide(k) {
+  const c = chronoPropre(k); if (!c || !Number.isFinite(k.fin) || !(k.n >= 0 && k.n < c.etapes.length * c.tours)) return null;
+  return { ...c, n: Math.floor(k.n), prep: !!k.prep, pause: Number.isFinite(k.pause) ? k.pause : null, fin: k.fin };
+}
+
 // Contrôle d'une sauvegarde importée : on ne garde que ce qu'on connaît
 export function nettoyer(d) {
   if (!d || typeof d !== 'object' || !Array.isArray(d.histo)) return null;
@@ -130,6 +163,8 @@ export function nettoyer(d) {
       echauf: r.echauf !== false, etire: r.etire !== false,
       volume: ['doux', 'moyen', 'fort'].includes(r.volume) ? r.volume : 'fort'
     },
+    chronos: Array.isArray(d.chronos) ? d.chronos.map(chronoPropre).filter(Boolean).slice(0, 20) : CHRONOS(),
+    chrono: chronoPropre(d.chrono) || CHRONOS()[0],
     poids: (Array.isArray(d.poids) ? d.poids : []).filter((x) => x && Number.isFinite(x.date) && x.kg >= 20 && x.kg <= 400).map((x) => ({ date: x.date, kg: +x.kg })).sort((a, b) => a.date - b.date),
     buts: Object.fromEntries(Object.entries(d.buts || {}).filter(([k, v]) => Object.hasOwn(EXOS, k) && v >= 1 && v <= 1000).map(([k, v]) => [k, +v])),
     echanges: Object.fromEntries(Object.entries(d.echanges || {}).filter(([k, v]) => /^\w+\.\d\.\d$/.test(k) && EXOS[v]))

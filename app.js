@@ -1,5 +1,5 @@
 import { EXOS, MUSCLES, FACE, DOS, MATERIEL, PROGRAMMES, NATATION, GROUPES, DOUX, distance } from './donnees.js';
-import { dessin, aAutreVue, nomProfil, meilleure, VUES, NOMVUE } from './bonhomme.js';
+import { dessin, secondeVue, finPose, NOMVUE } from './bonhomme.js';
 import * as L from './logique.js';
 import { courbe, colonnes, court, nb } from './graphes.js';
 
@@ -15,10 +15,12 @@ try { lu = JSON.parse(localStorage.getItem(CLE)); } catch { /* sauvegarde illisi
 let S = L.nettoyer(lu || { histo: [] }) || L.nettoyer({ histo: [] });
 let C = lu?.encours?.exos?.length && lu.encours.exos.every((x) => EXOS[x.id]) ? lu.encours : null; // séance en cours
 if (C?.doux && !C.doux.ids?.every((id) => DOUX[id])) { if (C.fini) C = null; else { C.doux = null; C.phase = 'pret'; } }
-let U = { page: 'accueil', cote: 'face', muscle: 'pecs', muscles: ['pecs'], mode: 'tous', sous: 'histo', mois: 0 }, prevu = null, sons = null, sonDouteux = false, finEclair = 0, veille = null;
+let K = L.chronoValide(lu?.chronoActif); // enchaînement en cours
+if (K && L.avancerChrono(K, Date.now()) === 'fini') K = null;
+let U = { page: K ? 'minuteur' : 'accueil', cote: 'face', muscle: 'pecs', muscles: ['pecs'], mode: 'tous', sous: 'histo', mois: 0 }, prevu = null, sons = null, sonDouteux = false, finEclair = 0, veille = null;
 const VOLUMES = { doux: 0.12, moyen: 0.25, fort: 0.45 };
 function garder() {
-  try { localStorage.setItem(CLE, JSON.stringify({ ...S, encours: C })); } catch { toast('Mémoire pleine : exporte ta sauvegarde.'); }
+  try { localStorage.setItem(CLE, JSON.stringify({ ...S, encours: C, chronoActif: K })); } catch { toast('Mémoire pleine : exporte ta sauvegarde.'); }
 }
 const R = () => ({ histo: S.histo, echanges: S.echanges, ...S.reglages });
 let finToast;
@@ -28,20 +30,31 @@ function toast(t) { $('#toast').textContent = t; clearTimeout(finToast); finToas
 const calme = matchMedia('(prefers-reduced-motion: reduce)');
 const bouge = () => S.reglages.animer ?? !calme.matches;
 let temps = 0, avant = 0;
-const cadre = (id, vue, t) => `<svg viewBox="${id === 'crawl' ? '10 40 160 150' : '20 -8 160 160'}" preserveAspectRatio="xMidYMax meet" aria-hidden="true">${dessin(id, vue, t)}</svg>`;
+const cadre = (id, vue, t, tour) => `<svg viewBox="${id === 'crawl' ? '10 40 160 150' : '20 -8 160 160'}" preserveAspectRatio="xMidYMax meet" aria-hidden="true">${dessin(id, vue, t, tour)}</svg>`;
 function boucle(now) {
   requestAnimationFrame(boucle);
   if (now - avant < 33) return;
   const dt = Math.min(0.1, (now - avant) / 1000); avant = now;
   if (!bouge() || C?.pause) return;
   temps += dt;
-  document.querySelectorAll('.bon[data-vif]').forEach((b) => { b.innerHTML = cadre(b.dataset.ex, b.dataset.vue, temps); });
+  document.querySelectorAll('.bon[data-vif]').forEach((b) => { peindre(b); });
 }
-const bon = (id, h, { vue = meilleure(id), vif = true, bouton = false } = {}) => {
-  const attrs = `class="bon" style="height:${h}px" data-ex="${id}" data-vue="${vue}"${vif ? ' data-vif' : ''}`;
-  return bouton ? `<button type="button" ${attrs} data-a="animer" aria-label="Lancer ou arrêter l'animation">${cadre(id, vue, vif ? temps : 0.6)}</button>` : `<div ${attrs}>${cadre(id, vue, vif ? temps : 0.6)}</div>`;
+const peindre = (b) => { b.innerHTML = cadre(b.dataset.ex, b.dataset.vue, b.dataset.t ? +b.dataset.t : temps, +b.dataset.tour || 0); };
+// t : instant figé ; sans lui, le bonhomme suit l'animation. Les vignettes montrent la position d'arrivée.
+const bon = (id, h, { vue = 'trois', vif = true, bouton = false, t = vif ? '' : finPose(id) * 0.85 } = {}) => {
+  const attrs = `class="bon" style="height:${h}px" data-ex="${id}" data-vue="${vue}"${t === '' ? ' data-vif' : ` data-t="${t}"`}`, svg = cadre(id, vue, t === '' ? temps : t);
+  return bouton ? `<button type="button" ${attrs} data-tourne data-a="animer" aria-label="Lancer ou arrêter l'animation. Glisse pour tourner.">${svg}</button>` : `<div ${attrs}>${svg}</div>`;
 };
-const deuxVues = (id, h) => `<div class="vues"><div class="vue">${nomProfil(id)}${bon(id, h, { vue: 'profil', bouton: true })}</div>${aAutreVue(id) ? `<div class="vue">${NOMVUE[VUES[id][0]]}${bon(id, h, { vue: 'autre', bouton: true })}</div>` : ''}</div>`;
+// animation lancée : deux angles ; arrêtée : départ et arrivée côte à côte
+const deuxVues = (id, h) => { const v2 = secondeVue(id), vue = (nom, o) => `<div class="vue">${nom}${bon(id, h, { ...o, bouton: true })}</div>`; return `<div class="vues">${bouge() ? vue(NOMVUE.trois, {}) + vue(NOMVUE[v2], { vue: v2 }) : vue('Départ', { t: 0 }) + vue('Arrivée', { t: finPose(id) })}</div>`; };
+// glisser le doigt fait tourner le bonhomme ; un simple toucher lance ou arrête l'animation
+let prise = null, glisse = false;
+document.addEventListener('pointerdown', (ev) => { const b = ev.target.closest('[data-tourne]'); glisse = false; prise = b && { b, x: ev.clientX, tour: +b.dataset.tour || 0 }; });
+document.addEventListener('pointermove', (ev) => {
+  if (!prise) return; const dx = ev.clientX - prise.x; if (!glisse && Math.abs(dx) < 8) return;
+  glisse = true; for (const b of prise.b.closest('.vues').querySelectorAll('[data-tourne]')) if (b === prise.b || !bouge()) { b.dataset.tour = prise.tour - dx * 0.9; peindre(b); }
+});
+for (const e of ['pointerup', 'pointercancel']) document.addEventListener(e, () => { prise = null; });
 
 // --- silhouette
 const O = (x, y, rx, ry) => `<ellipse cx="${80 - x}" cy="${y}" rx="${rx}" ry="${ry}"/><ellipse cx="${80 + x}" cy="${y}" rx="${rx}" ry="${ry}"/>`;
@@ -96,6 +109,7 @@ const VUE = {
       <div class="puces">${GROUPES.map(([n, g], i) => `<button type="button" data-a="groupe" data-v="${i}" aria-pressed="${g.length === U.muscles.length && g.every((m) => U.muscles.includes(m))}">${n}</button>`).join('')}</div>
       ${paire.length ? `<div class="duo">${paire.map((e) => `<button type="button" class="tuile" data-a="fiche" data-v="${e.id}"><div class="scene carte">${bon(e.id, 136)}</div><b>${e.nom}</b><span class="doux">${genre(e)}</span></button>`).join('')}</div>` : ''}
       ${U.muscles.length ? `<button type="button" class="btn contour" data-a="creer">Créer : ${nomSeance(U.muscles).toLowerCase()}</button>` : '<p class="doux">Touche au moins un muscle pour créer une séance.</p>'}</section>
+    <button type="button" class="bloc carteChrono" data-a="page" data-v="chrono"><span><h2>Chronomètre</h2><span class="doux">Exercices libres et enchaînements de temps</span></span><svg viewBox="0 0 48 48" width="52" height="52" fill="none" stroke="#FFD23F" stroke-width="4" stroke-linecap="round" aria-hidden="true"><circle cx="24" cy="27" r="16"/><path d="M24 27V18M19 4h10M24 4v7M38 11l3 3"/></svg></button>
     <button type="button" class="piscine" data-a="page" data-v="natation">${bon('crawl', 210)}<span class="leg"><h2>Natation, séance ${S.natation % NATATION.length + 1} sur ${NATATION.length}</h2>${distance(nat)} m, environ ${nat.minutes} minutes</span></button></div>`;
   },
 
@@ -164,7 +178,7 @@ const VUE = {
     const x = C.exos[C.i], e = EXOS[x.id], repos = C.phase === 'repos', effort = C.phase === 'effort', der = L.dernier(e.id, S.histo), faits = C.log[C.i].length;
     const actif = repos || effort, conseil = L.objectif(e.id, S.histo, S.reglages.total).conseil;
     const reglage = (nom, a, v, u, n) => `<div><div class="val">${v}</div><div>${u}</div><div class="pm"><button type="button" class="rond" data-a="${a}" data-v="-1" aria-label="Moins de ${n}">−</button><button type="button" class="rond" data-a="${a}" data-v="1" aria-label="Plus de ${n}">+</button></div></div>`;
-    return `<div class="scene haut"><div class="barre"><button type="button" data-a="quitter">Quitter</button><span>Exercice ${C.i + 1} sur ${C.exos.length}</span></div>${repos ? bon('repos', 150) : deuxVues(e.id, 136)}</div>
+    return `<div class="scene haut"><div class="barre"><button type="button" data-a="quitter">Quitter</button><span>Exercice ${C.i + 1} sur ${C.exos.length}</span></div>${deuxVues(e.id, 136)}</div>
       <div style="padding-top:16px"><h2>${repos && !faits ? 'Ensuite : ' : ''}${e.nom}</h2><div class="rang" style="justify-content:flex-start;margin:6px 0"><span class="leg-m">${MUSCLES[e.muscle]}</span>${e.second.length ? `<span class="leg-m b">${maj(noms(e.second.slice(0, 2)))}</span>` : ''}</div><p>${e.consignes[faits % 3]}</p></div>
       <div class="compte">${actif ? `<div class="gros" id="chrono" style="color:${repos ? 'var(--ciel)' : 'inherit'}">${mmss(reste())}</div><div style="font-size:20px;font-weight:600">${C.pause ? 'En pause' : repos ? 'de repos' : 'Tiens la position'}</div>${repos ? `<div class="regle"><div class="pm"><button type="button" class="rond" style="width:auto;padding:0 18px;font-size:18px" data-a="repos" data-v="-15">− 15 s</button><button type="button" class="rond" style="width:auto;padding:0 18px;font-size:18px" data-a="repos" data-v="15">+ 15 s</button></div></div>` : ''}`
         : `<div class="regle">${reglage('but', 'but', C.but, e.temps ? 'secondes' : 'répétitions', e.temps ? 'secondes' : 'répétitions')}${e.charge || e.bande ? reglage('kg', 'kg', C.kg, e.aide ? 'kg d\'aide' : e.bande ? 'kg d\'élastique' : e.charge === 'paire' ? 'kg par haltère' : e.charge === 'barre' ? 'kg avec la barre' : 'kg', 'poids') : ''}</div>
@@ -187,6 +201,29 @@ const VUE = {
       <section class="bloc pile"><h2>Noter ma séance</h2><label class="champ">Distance nagée (m)<input type="number" id="metres" inputmode="numeric" min="0" max="20000" step="25" value="${distance(s)}"></label><label class="champ">Durée (min)<input type="number" id="minutes" inputmode="numeric" min="1" max="600" value="${s.minutes}"></label><button type="button" class="btn" data-a="nagee" data-v="${i}">Séance faite</button></section>
       <section class="bloc pile"><h2>La mettre sur l'Apple Watch</h2><p>À faire une fois par séance : elle reste ensuite sur ta montre.</p><ol class="pas"><li>Ouvre <b>Exercice</b> et va sur <b>Nage en piscine</b>.</li><li>Touche le bouton des objectifs, puis <b>Personnalisé</b> et <b>Ajouter</b>.</li>
         ${s.blocs.map(([n, m, , r], k) => `<li>${k === 0 ? 'Premier bloc' : k === s.blocs.length - 1 ? 'Dernier bloc' : 'Bloc suivant'} : effort de <b>${m} m</b>, récupération de <b>${r} s</b>, à répéter <b>${n} fois</b>.</li>`).join('')}<li>Touche <b>Créer l'exercice</b>, puis règle le bassin sur <b>25 m</b> au départ.</li></ol><p class="doux">Les noms peuvent changer un peu selon la version de watchOS. La montre compte les longueurs, l'appli ne les reçoit pas : note ta distance ci-dessus.</p></section></div>`;
+  },
+
+  chrono() {
+    const c = S.chrono, sel = S.chronos.findIndex((x) => JSON.stringify(x) === JSON.stringify(c));
+    return `<div class="pile"><h1>Chronomètre</h1><p class="doux">Un temps seul, ou plusieurs qui s'enchaînent. Ça bipe à la fin de chacun.</p>
+      ${S.chronos.length ? `<div class="puces">${S.chronos.map((x, i) => `<button type="button" data-a="chargerchrono" data-v="${i}" aria-pressed="${i === sel}">${esc(x.nom)}</button>`).join('')}</div>` : ''}
+      <section class="pile" style="gap:10px">${c.etapes.map((e, i) => `<div class="bloc etape${e.repos ? ' repos' : ''}"><div class="rang">${choix('typeetape', [[i + '.0', 'Effort'], [i + '.1', 'Repos']], i + (e.repos ? '.1' : '.0'))}<div>${i ? `<button type="button" class="rond petit" data-a="monteretape" data-v="${i}" aria-label="Monter l'étape ${i + 1}">↑</button> ` : ''}${c.etapes.length > 1 ? `<button type="button" class="rond petit" data-a="oteretape" data-v="${i}" aria-label="Supprimer l'étape ${i + 1}">×</button>` : ''}</div></div>
+        <div class="rang duree"><button type="button" class="rond" data-a="temps" data-v="${i}.-5" aria-label="5 secondes de moins">−</button><input type="text" inputmode="numeric" data-etape="${i}" value="${mmss(e.s)}" aria-label="Durée de l'étape ${i + 1}"><button type="button" class="rond" data-a="temps" data-v="${i}.5" aria-label="5 secondes de plus">+</button></div>
+        <input type="text" class="nom" data-nom="${i}" maxlength="30" value="${esc(e.nom)}" placeholder="Nom, si tu veux" aria-label="Nom de l'étape ${i + 1}"></div>`).join('')}
+        ${c.etapes.length < 20 ? '<button type="button" class="btn contour" data-a="ajouteretape">Ajouter un temps</button>' : ''}</section>
+      <div class="rang"><b>Répéter le tout</b><div class="rang"><button type="button" class="rond petit" data-a="tours" data-v="-1" aria-label="Un tour de moins">−</button><b class="tours">${c.tours} fois</b><button type="button" class="rond petit" data-a="tours" data-v="1" aria-label="Un tour de plus">+</button></div></div>
+      ${C && !C.fini ? '<p class="doux">Ta séance en cours reste en pause pendant ce temps.</p>' : ''}
+      <button type="button" class="btn" data-a="lancerchrono">Démarrer, ${mmss(L.dureeChrono(c))}</button>
+      <p class="doux">Pour écrire une durée : 90 ou 1:30 donnent une minute trente.</p>
+      ${sel >= 0 ? `<button type="button" class="btn calme" data-a="effacerchrono" data-v="${sel}">Supprimer « ${esc(c.nom)} »</button>` : `<div class="bloc pile"><h2>Garder cet enchaînement</h2><input type="text" class="nom" id="nomchrono" maxlength="24" placeholder="Exemple : gainage du matin" aria-label="Nom de l'enchaînement"><button type="button" class="btn contour" data-a="gardechrono">Enregistrer</button></div>`}</div>`;
+  },
+
+  minuteur() {
+    const e = L.etape(K), n = K.etapes.length * K.tours, nom = (x) => esc(x.nom || (x.repos ? 'Repos' : 'Effort')), suite = K.prep ? e : K.n + 1 < n ? K.etapes[(K.n + 1) % K.etapes.length] : null, bleu = K.prep || e.repos;
+    return `<div class="rang" style="min-height:64px;padding-top:env(safe-area-inset-top)"><button type="button" class="lien" data-a="arreterchrono">Arrêter</button><b>${K.tours > 1 ? `Tour ${Math.floor(K.n / K.etapes.length) + 1} sur ${K.tours}` : `Temps ${K.n + 1} sur ${n}`}</b></div>
+      <div class="compte"><h1 style="color:${bleu ? 'var(--ciel)' : 'var(--or)'}">${K.prep ? 'Prépare-toi' : nom(e)}</h1><div class="gros geant" id="chrono">${mmss(resteK())}</div><p style="font-size:20px">${K.pause != null ? 'En pause' : suite ? `Ensuite : ${nom(suite)}, ${mmss(suite.s)}` : 'Dernier temps'}</p></div>
+      <div class="pile"><div class="pas" aria-hidden="true">${K.etapes.map((x, i) => `<i class="${x.repos ? 'repos' : ''}${!K.prep && i < K.n % K.etapes.length ? ' ok' : !K.prep && i === K.n % K.etapes.length ? ' ici' : ''}" style="flex:${x.s}"></i>`).join('')}</div>
+      <button type="button" class="btn${bleu ? ' bleu' : ''}" data-a="pausechrono">${K.pause != null ? 'Reprendre' : 'Pause'}</button><div class="duo"><button type="button" class="btn calme" data-a="retourchrono">Recommencer ce temps</button><button type="button" class="btn calme" data-a="sautechrono">Passer au suivant</button></div></div>`;
   },
 
   suivi() {
@@ -242,11 +279,11 @@ const SUIVI = {
 const ONGLETS = [['accueil', 'Accueil', 'M4 11 12 4l8 7v9h-5v-6H9v6H4z'], ['programmes', 'Programmes', 'M5 5h14v15H5zM5 10h14M9 3v4M15 3v4'], ['exercices', 'Exercices', 'M3 12h18M6 7v10M9 5v14M15 5v14M18 7v10'], ['natation', 'Natation', 'M3 16q3-3 6 0t6 0 6 0M3 20q3-3 6 0t6 0 6 0M6 12l5-4 5 4M17 7h.01'], ['suivi', 'Suivi', 'M4 20V10M10 20V4M16 20v-8M21 20H3']];
 
 function rendre(haut = false) {
-  const page = U.page === 'seance' && !C ? (U.page = 'accueil') : U.page, a = document.activeElement?.dataset, foc = a?.a ? `[data-a="${a.a}"]${a.v !== undefined ? `[data-v="${a.v}"]` : ''}` : null;
-  document.body.className = (['accueil', 'fiche', 'seance', 'bilan'].includes(page) ? 'plein ' : '') + (page === 'seance' ? 'seance' : '');
+  const page = U.page === 'seance' && !C ? (U.page = 'accueil') : U.page === 'minuteur' && !K ? (U.page = 'chrono') : U.page, plein = page === 'seance' || page === 'minuteur', a = document.activeElement?.dataset, foc = a?.a ? `[data-a="${a.a}"]${a.v !== undefined ? `[data-v="${a.v}"]` : ''}` : null;
+  document.body.className = (['accueil', 'fiche', 'seance', 'bilan', 'minuteur'].includes(page) ? 'plein ' : '') + (plein ? 'seance' : '');
   $('#app').innerHTML = VUE[page]();
-  $('#nav').hidden = page === 'seance';
-  const ong = { prevue: 'accueil', changer: 'accueil', bilan: 'accueil', fiche: U.avant?.[0]?.page || 'exercices' }[page] || page;
+  $('#nav').hidden = plein;
+  const ong = { prevue: 'accueil', changer: 'accueil', bilan: 'accueil', chrono: 'accueil', fiche: U.avant?.[0]?.page || 'exercices' }[page] || page;
   $('#nav').innerHTML = ONGLETS.map(([id, t, d]) => `<button type="button" data-a="page" data-v="${id}"${id === ong ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>${t}</button>`).join('');
   if (haut) scrollTo(0, 0); else if (foc) document.querySelector(foc)?.focus({ preventScroll: true });
 }
@@ -296,8 +333,18 @@ function placer() { C.doux.prep = true; C.doux.mi = false; C.phase = 'doux'; C.p
 function tenir() { C.doux.prep = false; C.pause = null; C.fin = Date.now() + DOUX[C.doux.ids[C.doux.i]].s * 1000; }
 function finDoux() { if (C.doux.type === 'echauf') { C.doux = null; C.phase = 'pret'; C.pause = null; } else { C = null; eveil(false); U.page = 'bilan'; } }
 function douxSuite() { if (C.doux.i < C.doux.ids.length - 1) { C.doux.i++; placer(); } else finDoux(); }
+// --- enchaînement de chronos
+const resteK = () => Math.max(0, Math.ceil((K.pause ?? K.fin - Date.now()) / 1000));
+function finChrono() { K = null; eveil(false); garder(); if (U.page === 'minuteur') { U.page = 'chrono'; rendre(true); } toast('Terminé, bien joué !'); }
 setInterval(() => {
-  if (!C || C.pause != null || !['repos', 'effort', 'doux'].includes(C.phase)) return;
+  if (!K || K.pause != null) return;
+  if (Date.now() >= K.fin) {
+    const r = L.avancerChrono(K, Date.now()); bip(r === 'fini' ? 5 : 3);
+    if (r === 'fini') finChrono(); else { garder(); if (U.page === 'minuteur') rendre(); }
+  } else { const el = $('#chrono'), t = mmss(resteK()); if (el && U.page === 'minuteur' && el.textContent !== t) { el.textContent = t; if (resteK() <= 3) bip(); } }
+}, 100);
+setInterval(() => {
+  if (!C || K || C.pause != null || !['repos', 'effort', 'doux'].includes(C.phase)) return;
   const d = C.doux;
   if (Date.now() >= C.fin) {
     if (d) { if (d.prep) { bip(); tenir(); } else { bip(2); douxSuite(); } } else if (C.phase === 'effort') { bip(3); serieFaite(); } else { bip(2); C.phase = 'pret'; }
@@ -392,10 +439,25 @@ const A = {
     if (navigator.canShare?.({ files: [f] })) { try { await navigator.share({ files: [f] }); return; } catch (e) { if (e.name === 'AbortError') return; } }
     const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = nom; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1e4);
   },
+  chargerchrono: (v) => { S.chrono = structuredClone(S.chronos[v]); garder(); rendre(); },
+  typeetape: (v) => { const [i, r] = v.split('.'); S.chrono.etapes[i].repos = r === '1'; garder(); rendre(); },
+  temps: (v) => { const i = v.indexOf('.'), e = S.chrono.etapes[v.slice(0, i)]; e.s = Math.min(3600, Math.max(5, e.s + +v.slice(i + 1))); garder(); rendre(); },
+  tours: (v) => { S.chrono.tours = Math.min(50, Math.max(1, S.chrono.tours + +v)); garder(); rendre(); },
+  ajouteretape: () => { const d = S.chrono.etapes.at(-1); S.chrono.etapes.push({ nom: '', s: d.repos ? 45 : 30, repos: !d.repos }); garder(); rendre(); },
+  oteretape: (v) => { S.chrono.etapes.splice(v, 1); garder(); rendre(); },
+  monteretape: (v) => { const l = S.chrono.etapes; [l[v - 1], l[v]] = [l[v], l[v - 1]]; garder(); rendre(); },
+  gardechrono: () => { const nom = $('#nomchrono').value.trim(); if (!nom) return toast('Donne-lui un nom.'); S.chrono.nom = nom; S.chronos = [...S.chronos.filter((x) => x.nom !== nom), structuredClone(S.chrono)].slice(-20); garder(); toast('Enchaînement enregistré.'); rendre(); },
+  effacerchrono: (v) => { if (!confirm(`Supprimer « ${S.chronos[v].nom} » ?`)) return; S.chronos.splice(v, 1); garder(); rendre(); },
+  lancerchrono: () => { K = L.demarrerChrono(S.chrono, Date.now()); if (C && C.pause == null && C.phase !== 'pret') C.pause = Math.max(1, C.fin - Date.now()); toast(''); garder(); eveil(true); U.page = 'minuteur'; rendre(true); },
+  pausechrono: () => { if (K.pause != null) { K.fin = Date.now() + K.pause; K.pause = null; } else K.pause = Math.max(1, K.fin - Date.now()); garder(); rendre(); },
+  retourchrono: () => { const ms = (K.prep ? L.PREPA : L.etape(K).s) * 1000; if (K.pause != null) K.pause = ms; else K.fin = Date.now() + ms; garder(); rendre(); },
+  sautechrono: () => { const p = K.pause != null; K.pause = null; K.fin = Date.now(); if (L.avancerChrono(K, Date.now()) === 'fini') return finChrono(); if (p) K.pause = K.fin - Date.now(); garder(); rendre(); },
+  arreterchrono: () => { if (!confirm('Arrêter ce chrono ?')) return; K = null; eveil(false); garder(); A.page('chrono'); },
   importer: () => $('#fichier').click()
 };
 document.addEventListener('click', (ev) => {
   const b = ev.target.closest('[data-a]'); if (!b) return;
+  if (glisse && b.dataset.tourne !== undefined) { glisse = false; return; }
   ouvrirSon();
   A[b.dataset.a](b.dataset.v);
 });
@@ -406,16 +468,18 @@ document.addEventListener('change', async (ev) => {
     t.value = '';
     if (!d) return toast('Ce fichier n\'est pas une sauvegarde de l\'appli.');
     if (!confirm(`Remplacer tes données par cette sauvegarde (${d.histo.length} séance${d.histo.length > 1 ? 's' : ''}) ?`)) return;
-    S = d; C = null; garder(); rendre(); toast('Sauvegarde importée.');
+    S = d; C = null; K = null; garder(); rendre(); toast('Sauvegarde importée.');
   }
   if (t.dataset.r === 'total') { S.reglages.total = Math.min(300, Math.max(2, Math.round(+t.value) || 70)); t.value = S.reglages.total; garder(); }
+  if (t.dataset.etape) { const e = S.chrono.etapes[t.dataset.etape], v = L.lireDuree(t.value); if (v) e.s = v; else toast('Écris une durée, par exemple 45 ou 1:30.'); garder(); rendre(); }
+  if (t.dataset.nom) { S.chrono.etapes[t.dataset.nom].nom = t.value.trim(); garder(); }
   if (t.dataset.s) { U[t.dataset.s] = t.value; U.pt = undefined; rendre(); }
   if (['son', 'animer', 'echauf', 'etire'].includes(t.dataset.r)) { S.reglages[t.dataset.r] = t.checked; garder(); }
 });
 document.addEventListener('visibilitychange', () => {
   // l'iPhone peut endormir le son quand on change d'appli : on le réveille au retour, et on le recrée au prochain toucher
   if (document.visibilityState === 'hidden') sonDouteux = !!sons; else sons?.resume().catch(() => {});
-  if (document.visibilityState === 'visible' && U.page === 'seance') eveil(true);
+  if (document.visibilityState === 'visible' && ['seance', 'minuteur'].includes(U.page)) eveil(true);
 });
 
 navigator.storage?.persist?.().catch(() => {});

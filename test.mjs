@@ -1,17 +1,26 @@
 // node test.mjs
 import assert from 'node:assert/strict';
 import { EXOS, PROGRAMMES, NATATION, MUSCLES, FACE, DOS, GROUPES, DOUX, CHAUFFE, ETIRE, distance } from './donnees.js';
-import { MOVES, VUES, dessin } from './bonhomme.js';
+import { MOVES, VUES, dessin, squelette, secondeVue, finPose, rythme } from './bonhomme.js';
 import * as L from './logique.js';
 const tout = ['halteres', 'barre', 'banc', 'elastiques', 'traction', 'paralleles', 'support'], r = (o) => ({ histo: [], materiel: tout, minutes: 40, total: 70, niveau: 'debutant', ...o });
 for (const e of Object.values(EXOS)) {
   assert(MOVES[e.id], 'mouvement ' + e.id); assert(MUSCLES[e.muscle], e.id); e.second.forEach((m) => assert(MUSCLES[m], e.id + ' ' + m));
   assert(e.min < e.max && e.consignes.length === 3, e.id); assert.equal(!!e.charge || e.bande, e.kg > 0, e.id); assert(!(e.charge && e.bande), e.id);
-  for (const v of ['profil', 'autre']) for (const t of [0, 0.7, 1.4]) assert(!/NaN|undefined/.test(dessin(e.id, v, t)), e.id + v);
+  for (const v of ['trois', secondeVue(e.id)]) for (const t of [0, 0.7, 1.4]) assert(!/NaN|undefined/.test(dessin(e.id, v, t)), e.id + v);
 }
 for (const id in MOVES) assert(EXOS[id] || DOUX[id] || ['crawl', 'repos', 'bravo'].includes(id), 'sans fiche ' + id);
+// os de longueur constante, pieds et mains jamais sous le sol
+for (const id in MOVES) { assert(rythme(id, 0) < 0.01 && rythme(id, finPose(id)) > 0.99, id); for (const k of [0, 0.25, 0.5, 0.75, 1]) { const q = squelette(id, k, k * 3), d = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+  for (const b of q.A) if (!MOVES[id].flanc) assert(Math.abs(d(b[0], b[1]) - 20) < 0.5 && Math.abs(d(b[1], b[2]) - 19) < 0.5, 'bras ' + id + k);
+  for (const j of q.M) { assert(Math.abs(d(j.pts[0], j.pts[1]) - 27) < 0.5 && Math.abs(d(j.pts[1], j.pts[2]) - 27) < 0.5, 'jambe ' + id + k); assert(j.pts.every((p) => p[1] < 149), 'sol ' + id + k + j.pts); } } }
+const ch = { nom: 'x', tours: 2, etapes: [{ nom: '', s: 45, repos: false }, { nom: '', s: 30, repos: true }] }, kk = L.demarrerChrono(ch, 0);
+assert.equal(L.dureeChrono(ch), 150); assert.equal(L.avancerChrono(kk, 4999), 'suite'); assert(kk.prep); L.avancerChrono(kk, 5000); assert(!kk.prep && kk.n === 0 && kk.fin === 50000);
+L.avancerChrono(kk, 50000); assert(kk.n === 1 && kk.fin === 80000); L.avancerChrono(kk, 130000); assert(kk.n === 3 && kk.fin === 155000); assert.equal(L.avancerChrono(kk, 155000), 'fini');
+assert.deepEqual(['90', '1:30', '1.30', '45 s', 'abc', '0', '1:75', ''].map(L.lireDuree), [90, 90, 90, 45, 0, 0, 0, 0]);
+assert.equal(L.chronoValide({ etapes: 3 }), null); assert.equal(L.nettoyer({ histo: [] }).chronos.length, 3); assert.equal(L.nettoyer({ histo: [], chronos: [] }).chronos.length, 0); assert.equal(L.nettoyer({ histo: [], chronos: [ch, 4] }).chronos.length, 1);
 for (const id in VUES) assert(EXOS[id] || DOUX[id], id);
-for (const id in DOUX) { assert(MOVES[id], id); for (const v of ['profil', 'autre']) for (const t of [0, 0.7, 1.4]) assert(!/NaN|undefined/.test(dessin(id, v, t)), id + v); }
+for (const id in DOUX) { assert(MOVES[id], id); for (const v of ['trois', secondeVue(id)]) for (const t of [0, 0.7, 1.4]) assert(!/NaN|undefined/.test(dessin(id, v, t)), id + v); }
 assert.deepEqual([...FACE, ...DOS].sort(), Object.keys(MUSCLES).sort());
 for (const m in MUSCLES) { assert(Object.values(EXOS).filter((e) => e.muscle === m).length >= 5, m); assert(CHAUFFE[m].every((x) => DOUX[x]) && DOUX[ETIRE[m]], m); }
 for (const p of PROGRAMMES) for (const minutes of [20, 30, 40, 50]) for (const materiel of [tout, [], ['halteres'], ['elastiques']]) for (let f = 0; f < p.series.length * 3; f++) {
